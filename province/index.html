@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retribuzione media per provincia – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .prov { stroke: var(--bg); stroke-width: .6; cursor: pointer; }
+  .outline { fill: none; stroke: var(--ink); stroke-width: 1.4; pointer-events: none; }
+  .scale { max-width: 360px; margin: 0 0 12px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .scale__bar { height: 10px; border-radius: 2px; background: linear-gradient(to right, var(--blue-5), var(--blue-4), var(--blue-3), var(--blue-2), var(--blue-1)); }
+  .scale__ticks { position: relative; height: 22px; }
+  .scale__ticks span { position: absolute; top: 5px; transform: translateX(-50%); white-space: nowrap; }
+  .scale__ticks span:first-child { transform: none; }
+  .scale__ticks span:last-child { transform: translateX(-100%); }
+  .rank { font-size: 13px; width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .rank td { padding: 5px 0; border-top: 1px solid var(--rule); }
+  .rank td:last-child { text-align: right; font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" >Le retribuzioni provincia per provincia</h1>
+    <p class="r-sub">Retribuzione media annua lorda per lavoratore dipendente, 2025, in euro</p>
+  </header>
+
+  <figure class="r-chart" id="map" style="margin-left:0;margin-right:0">
+    <div class="scale" id="key" aria-hidden="true"><div class="scale__bar"></div><div class="scale__ticks"></div></div>
+  </figure>
+
+  <div class="r-panels">
+    <figure class="r-chart"><p class="r-chart__head">Le cinque più alte</p><table class="rank" id="top"></table></figure>
+    <figure class="r-chart"><p class="r-chart__head">Le cinque più basse</p><table class="rank" id="bottom"></table></figure>
+  </div>
+
+  <p class="r-note">La media è il totale delle retribuzioni diviso per il numero dei lavoratori: risente anche di quante settimane si lavora nell’anno.</p>
+
+  <footer class="r-foot">
+    <span>Fonte: INPS</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var eur = function (v) { return fmt(v, 0) + " €"; };
+  // scala continua da MIN a MAX euro su cinque tonalità; oltre MAX il colore resta il più scuro
+  var MIN, MAX = 30000;
+  function color(v) {
+    var t = Math.max(0, Math.min(1, (v - MIN) / (MAX - MIN))) * 4;
+    var i = Math.min(3, Math.floor(t));
+    return "color-mix(in srgb, var(--blue-" + (4 - i) + ") " + ((t - i) * 100).toFixed(1) + "%, var(--blue-" + (5 - i) + "))";
+  }
+
+  Promise.all([
+    R.loadCSV("../data/province_2025_mappa.csv"),
+    d3.json("../data/province.geojson")
+  ]).then(function (res) {
+    var rows = res[0].map(function (r) {
+      return { nome: r["Provincia"], n: R.num(r["Lavoratori"]), tot: R.num(r["Retribuzioni"]),
+        media: R.num(r["Retribuzione media annua"]), sett: R.num(r["Settimane medie"]),
+        wk: R.num(r["Retribuzione media settimanale"]) };
+    });
+    var italia = d3.sum(rows, function (d) { return d.tot; }) / d3.sum(rows, function (d) { return d.n; });
+    var sorted = rows.slice().sort(function (a, b) { return b.media - a.media; });
+    sorted.forEach(function (d, i) { d.rank = i + 1; });
+    var first = sorted[0], last = sorted[sorted.length - 1];
+    var byName = new Map(rows.map(function (d) { return [d.nome, d]; }));
+    var geo = res[1];
+    // d3 vuole gli anelli esterni in senso orario: se un poligono copre mezzo globo lo inverto
+    geo.features.forEach(function (f) {
+      var polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+      polys.forEach(function (p) {
+        if (d3.geoArea({ type: "Polygon", coordinates: p }) > 2 * Math.PI) p.forEach(function (ring) { ring.reverse(); });
+      });
+      f.d = byName.get(f.properties.nome);
+      if (!f.d) console.error("Provincia senza dati: " + f.properties.nome);
+    });
+
+    MIN = last.media;
+    var ticks = [MIN, 18000, 22000, MAX];
+    d3.select("#key .scale__ticks").selectAll("span").data(ticks).join("span")
+      .style("left", function (v) { return (v - MIN) / (MAX - MIN) * 100 + "%"; })
+      .text(function (v, i) { return i === 0 ? fmt(v, 0) : v === MAX ? fmt(v, 0) + " e oltre" : fmt(v, 0); });
+
+    [["#top", sorted.slice(0, 5)], ["#bottom", sorted.slice(-5).reverse()]].forEach(function (t) {
+      d3.select(t[0]).html(t[1].map(function (d) {
+        return "<tr><td>" + d.rank + ". " + d.nome + "</td><td>" + eur(d.media) + "</td></tr>";
+      }).join(""));
+    });
+
+    var host = document.getElementById("map");
+    var tip = R.tooltip(host), clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var H = Math.round(W * (narrow ? 1.28 : 1.06));
+      var proj = d3.geoMercator().fitExtent([[narrow ? 0 : 40, 4], [W - (narrow ? 0 : 40), H - 4]], geo);
+      var path = d3.geoPath(proj);
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Mappa delle province italiane per retribuzione media annua: la più alta è " + first.nome + " con " + eur(first.media) + ", la più bassa " + last.nome + " con " + eur(last.media) + ".");
+      svg.append("title").text("Retribuzione media annua per provincia, 2025");
+
+      var shapes = svg.append("g").selectAll("path").data(geo.features).join("path")
+        .attr("class", "prov mark").attr("d", path).style("fill", function (f) { return color(f.d.media); });
+      R.enter(shapes, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", null); });
+      if (phase === "play") shapes.transition("end").delay(R.DUR + 20).on("end", function () { d3.select(this).style("opacity", null); });
+      var outline = svg.append("path").attr("class", "outline");
+
+      // annotazioni sulla prima e sull'ultima provincia
+      var an = svg.append("g").attr("class", "anno");
+      [[first, narrow ? [2, 0.45] : [0.05, 0.33]], [last, narrow ? [0.72, 0.94] : [0.79, 0.91]]].forEach(function (a) {
+        var d = a[0], f = geo.features.find(function (g) { return g.d === d; }), c = path.centroid(f);
+        var tx = a[1][0] > 1 ? a[1][0] : a[1][0] * W, ty = a[1][1] * H;
+        var t = an.append("text").attr("x", tx).attr("y", ty);
+        t.append("tspan").attr("class", "em").attr("x", tx).text(d.nome);
+        t.append("tspan").attr("x", tx).attr("dy", 17).text(eur(d.media));
+        var bb = t.node().getBBox();
+        // la linea parte dal lato del testo più vicino alla provincia
+        var right = bb.x > c[0], above = c[1] < bb.y;
+        var sx = right ? (above ? bb.x + 20 : bb.x - 5) : (above ? bb.x + bb.width / 2 : bb.x + bb.width + 5);
+        var sy = above ? bb.y - 3 : bb.y + 9;
+        an.append("path").attr("d", "M" + sx + "," + sy + "L" + c[0] + "," + c[1]);
+        an.append("circle").attr("cx", c[0]).attr("cy", c[1]).attr("r", 2);
+      });
+      an.style("pointer-events", "none");
+
+      clear = function () { shapes.classed("is-dimmed", false); outline.attr("d", null); an.style("opacity", 1); };
+      shapes.on("pointerenter pointermove pointerdown", function (ev, f) {
+        var d = f.d, p = d3.pointer(ev, host);
+        shapes.classed("is-dimmed", function (q) { return q !== f; });
+        outline.attr("d", path(f)); an.style("opacity", 0.15);
+        var diff = d.media / italia - 1;
+        tip.show(R.tipHTML({ title: d.nome, value: eur(d.media), unit: "l’anno",
+          rows: [["Sulla media italiana", (diff >= 0 ? "+" : "−") + fmt(Math.abs(diff) * 100, 1) + "%"],
+            ["Posizione", d.rank + "ª su " + rows.length], ["Lavoratori", fmt(d.n, 0)],
+            ["Settimane medie", fmt(d.sett, 1)], ["Media settimanale", eur(d.wk)]] }), p[0], p[1]);
+      }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+  }).catch(function (e) { R.fail("#map", e); });
+})();
+</script>
+</body>
+</html>
