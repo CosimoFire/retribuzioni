@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retribuzioni e inflazione – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .serie { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+  .sw--line { width: 16px; height: 3px; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Stipendi su, ma meno dei prezzi</h1>
+    <p class="r-sub">Retribuzione media annua lorda dei dipendenti del settore privato (esclusi operai agricoli e domestici), 2014-2025, in euro</p>
+  </header>
+
+  <div class="r-key" style="margin-top:16px">
+    <span><i class="sw sw--line" style="background:var(--blue-4)"></i>Valore dell’epoca</span>
+    <span><i class="sw sw--line" style="background:var(--red)"></i>In euro del 2025, al netto dell’inflazione</span>
+  </div>
+
+  <figure class="r-chart" id="line" style="margin-left:0;margin-right:0;margin-top:12px"></figure>
+
+  <p class="r-note">I valori in euro del 2025 sono rivalutati con la variazione media annua dell’indice Istat dei prezzi al consumo (Nic). La scala verticale non parte da zero. Le retribuzioni 2014-2024 sono nell’analisi Inps sulla dinamica retributiva (gennaio 2026), quella del 2025 nell’Osservatorio sul settore privato (novembre 2026).</p>
+
+  <footer class="r-foot">
+    <span>Fonte: INPS, Istat</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var eur = function (v) { return fmt(v, 0) + " €"; };
+  var pct = function (v) { return (v >= 0 ? "+" : "−") + fmt(Math.abs(v) * 100, 1) + "%"; };
+
+  R.loadCSV("../data/retribuzioni_inflazione.csv").then(function (csv) {
+    var rows = csv.map(function (r) {
+      return { anno: +r["Anno"], nom: R.num(r["Retribuzione media annua"]), nic: R.num(r["Inflazione Nic"]) };
+    });
+    // indice dei prezzi concatenato: ogni anno = precedente × (1 + variazione media)
+    var p = 1;
+    rows.forEach(function (d, i) { if (i) p *= 1 + d.nic / 100; d.p = p; });
+    rows.forEach(function (d) { d.real = d.nom == null ? null : d.nom * p / d.p; });
+    var data = rows.filter(function (d) { return d.nom != null; });
+    var first = data[0], last = data[data.length - 1];
+
+    var host = document.getElementById("line");
+    var tip = R.tooltip(host), clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+
+    R.responsive(host, function (W) {
+      var narrow = R.isNarrow(W);
+      var H = narrow ? 380 : 440;
+      var m = { top: 30, right: narrow ? 30 : 40, bottom: 30, left: 44 };
+      var w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var all = data.map(function (d) { return d.nom; }).concat(data.map(function (d) { return d.real; }));
+      var x = d3.scaleLinear().domain(d3.extent(rows, function (d) { return d.anno; })).range([0, w]);
+      var y = d3.scaleLinear().domain([Math.floor(d3.min(all) / 2000) * 2000, Math.ceil(d3.max(all) / 2000) * 2000 + 1000]).range([h, 0]);
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Retribuzione media dal " + first.anno + " al " + last.anno + ": da " + eur(first.nom) + " a " + eur(last.nom) + "; al netto dell’inflazione da " + eur(first.real) + " a " + eur(last.real) + ".");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+
+      var yt = y.ticks(5);
+      g.append("g").attr("class", "grid").selectAll("line").data(yt).join("line")
+        .attr("x1", 0).attr("x2", w).attr("y1", function (d) { return Math.round(y(d)) + .5; }).attr("y2", function (d) { return Math.round(y(d)) + .5; });
+      g.append("g").selectAll("text").data(yt).join("text").attr("class", "tick-label").attr("x", -8).attr("text-anchor", "end")
+        .attr("y", function (d) { return y(d) + 4; }).text(function (d) { return fmt(d, 0); });
+      g.append("g").selectAll("text").data(rows.filter(function (d) { return !narrow || (last.anno - d.anno) % 2 === 0; })).join("text")
+        .attr("class", "tick-label").attr("text-anchor", "middle").attr("y", h + 20)
+        .attr("x", function (d) { return x(d.anno); }).text(function (d) { return d.anno; });
+
+      [["nom", "var(--blue-4)"], ["real", "var(--red)"]].forEach(function (s) {
+        g.append("path").attr("class", "serie").style("stroke", s[1])
+          .attr("d", d3.line().defined(function (d) { return d.nom != null; })
+            .x(function (d) { return x(d.anno); }).y(function (d) { return y(d[s[0]]); })(rows));
+        g.append("g").selectAll("circle").data(data).join("circle").attr("r", 3.5).style("fill", s[1])
+          .attr("cx", function (d) { return x(d.anno); }).attr("cy", function (d) { return y(d[s[0]]); });
+      });
+
+      var an = g.append("g").attr("class", "anno").style("pointer-events", "none");
+      function label(d, key, dy, anchor) {
+        an.append("text").attr("x", x(d.anno)).attr("y", y(d[key]) + dy).attr("text-anchor", anchor).text(eur(d[key]));
+      }
+      label(first, "real", 22, "start");
+      label(first, "nom", 22, "start");
+      label(last, "nom", -12, "end");
+
+      var dot = g.append("line").attr("class", "ref").style("stroke", "var(--ink-2)").style("display", "none").attr("y1", 0).attr("y2", h);
+      clear = function () { dot.style("display", "none"); };
+      g.append("rect").attr("class", "hit").attr("width", w).attr("height", h)
+        .on("pointermove pointerdown", function (ev) {
+          var yr = x.invert(d3.pointer(ev, g.node())[0]);
+          var d = data.reduce(function (a, b) { return Math.abs(b.anno - yr) < Math.abs(a.anno - yr) ? b : a; });
+          dot.style("display", null).attr("x1", x(d.anno)).attr("x2", x(d.anno));
+          tip.show(R.tipHTML({ title: String(d.anno), value: eur(d.nom), unit: "l’anno",
+            rows: [["In euro del 2025", eur(d.real)], ["Inflazione dell’anno", pct(d.nic / 100)]] }),
+            x(d.anno) + m.left, y(Math.max(d.nom, d.real)) + m.top);
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+  }).catch(function (e) { R.fail("#line", e); });
+})();
+</script>
+</body>
+</html>

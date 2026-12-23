@@ -6,6 +6,7 @@ Indice con anteprime e snippet: https://cosimofire.github.io/retribuzioni/
 |---|---|---|
 | Le retribuzioni provincia per provincia (mappa) | https://cosimofire.github.io/retribuzioni/province/ | `data/province_2025_mappa.csv`, confini `data/province.geojson` |
 | Retribuzioni e lavoratori per settore (beeswarm Ateco) | https://cosimofire.github.io/retribuzioni/ateco/ | `data/ateco_2025_grafico.csv` |
+| Stipendi su, ma meno dei prezzi (retribuzione media 2014-2025 e inflazione) | https://cosimofire.github.io/retribuzioni/inflazione/ | `data/retribuzioni_inflazione.csv` |
 
 Fonte: INPS. Retribuzione media annua lorda dei lavoratori dipendenti, 2025. Elaborazione Radar – QN.
 
@@ -16,6 +17,8 @@ Note sui dati:
 - nel GeoJSON i nomi "Reggio di Calabria" e "Reggio nell'Emilia" sono stati allineati al CSV.
 
 Per aggiornare un grafico basta sostituire il CSV in `data/` mantenendo le stesse colonne.
+
+Grafico sull’inflazione: retribuzioni 2014-2024 dal documento Inps «Analisi della dinamica retributiva dei lavoratori dipendenti» (gennaio 2026), 2025 dall’Osservatorio Inps sul settore privato (novembre 2026); inflazione Istat Nic, media annua. Iframe con `height="790"` e lo stesso script qui sotto.
 
 ## Snippet per il CMS
 
