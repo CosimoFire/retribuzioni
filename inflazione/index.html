@@ -30,7 +30,7 @@
 
   <figure class="r-chart" id="line" style="margin-left:0;margin-right:0;margin-top:12px"></figure>
 
-  <p class="r-note">La retribuzione reale è quella di ogni anno riportata ai prezzi del 2014 con l’indice Istat dei prezzi al consumo (Nic, medie annue): nel 2014 coincide con la nominale. La scala verticale non parte da zero. Le retribuzioni 2014-2024 sono nell’analisi Inps sulla dinamica retributiva (gennaio 2026), quella del 2025 nell’Osservatorio sul settore privato (novembre 2026).</p>
+  <p class="r-note">La retribuzione reale è quella di ogni anno riportata ai prezzi del 2014 con l’indice Istat dei prezzi al consumo (Nic, medie annue): nel 2014 coincide con la nominale. Quando è sotto la linea tratteggiata, lo stipendio compra meno che nel 2014. La scala verticale non parte da zero. Le retribuzioni 2014-2024 sono nell’analisi Inps sulla dinamica retributiva (gennaio 2026), quella del 2025 nell’Osservatorio sul settore privato (novembre 2026).</p>
 
   <footer class="r-foot">
     <span>Fonte: INPS, Istat</span>
@@ -79,6 +79,13 @@
         .attr("class", "tick-label").attr("text-anchor", "middle").attr("y", h + 20)
         .attr("x", function (d) { return x(d.anno); }).text(function (d) { return d.anno; });
 
+      // livello di partenza: sotto questa linea lo stipendio compra meno che nel primo anno
+      var y0 = Math.round(y(first.nom)) + .5;
+      g.append("line").attr("x1", 0).attr("x2", w).attr("y1", y0).attr("y2", y0)
+        .style("stroke", "var(--ink-2)").style("stroke-dasharray", "5 4");
+      g.append("text").attr("class", "val").style("fill", "var(--ink-2)").attr("text-anchor", "end")
+        .attr("x", w).attr("y", y0 - 7).text("Livello del " + first.anno);
+
       var serie = [["nom", "var(--blue-2)", "real"], ["real", "var(--red)", "nom"]];
       serie.forEach(function (s) {
         g.append("path").attr("class", "serie").style("stroke", s[1])
@@ -95,6 +102,11 @@
             return y(d[s[0]]) + (d[s[0]] > d[s[2]] || (d[s[0]] === d[s[2]] && s[0] === "nom") ? -10 : 18); })
           .text(function (d) { return fmt(d[s[0]], 0); });
       });
+
+      // perdita di potere d'acquisto tra il primo e l'ultimo anno
+      g.append("text").attr("class", "val").style("fill", "var(--red)").style("font-size", "14px").style("font-weight", "700")
+        .attr("text-anchor", "end").attr("x", w).attr("y", y0 + 17)
+        .text(pct(last.real / first.nom - 1) + (narrow ? "" : " dal " + first.anno));
 
       var dot = g.append("line").attr("class", "ref").style("stroke", "var(--ink-2)").style("display", "none").attr("y1", 0).attr("y2", h);
       clear = function () { dot.style("display", "none"); };
