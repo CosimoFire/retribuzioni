@@ -28,7 +28,7 @@
 <main class="radar">
   <header>
     <h1 class="r-title" >Le retribuzioni provincia per provincia</h1>
-    <p class="r-sub">Retribuzione media annua lorda per lavoratore dipendente, 2025, in euro</p>
+    <p class="r-sub">Retribuzione media annua lorda dei dipendenti del settore privato (esclusi operai agricoli e domestici), 2025, in euro</p>
   </header>
 
   <figure class="r-chart" id="map" style="margin-left:0;margin-right:0">
@@ -69,7 +69,7 @@
         media: R.num(r["Retribuzione media annua"]), sett: R.num(r["Settimane medie"]),
         wk: R.num(r["Retribuzione media settimanale"]) };
     });
-    var italia = d3.sum(rows, function (d) { return d.tot; }) / d3.sum(rows, function (d) { return d.n; });
+    var italia = 453019293589 / 17994310;   // totale Inps, compreso "Estero"
     var sorted = rows.slice().sort(function (a, b) { return b.media - a.media; });
     sorted.forEach(function (d, i) { d.rank = i + 1; });
     var first = sorted[0], last = sorted[sorted.length - 1];

@@ -33,7 +33,7 @@
 <main class="radar">
   <header>
     <h1 class="r-title" >Retribuzioni e lavoratori per settore</h1>
-    <p class="r-sub">Retribuzione media annua lorda dei lavoratori dipendenti per settore Ateco, 2025. L’area di ogni cerchio è proporzionale al numero di lavoratori</p>
+    <p class="r-sub">Retribuzione media annua lorda dei dipendenti del settore privato (esclusi operai agricoli e domestici) per divisione Ateco 2025, anno 2025. L’area di ogni cerchio è proporzionale al numero di lavoratori</p>
   </header>
 
   <div style="margin-top:20px">
@@ -50,7 +50,7 @@
 
   <figure class="r-chart" id="bubble" style="margin-left:0;margin-right:0;margin-top:16px"></figure>
 
-  <p class="r-note">Più un cerchio è in alto, più alta è la retribuzione; la posizione orizzontale serve solo a non sovrapporre i cerchi. Tocca o passa sopra un cerchio per leggere il settore. La linea tratteggiata è la retribuzione media dei settori considerati. La scala verticale non parte da zero.</p>
+  <p class="r-note">Più un cerchio è in alto, più alta è la retribuzione; la posizione orizzontale serve solo a non sovrapporre i cerchi. Tocca o passa sopra un cerchio per leggere il settore. La linea tratteggiata è la retribuzione media di tutto il settore privato. La scala verticale non parte da zero. Non sono mostrati i settori con meno di 10mila lavoratori né le aziende in fase di riclassificazione: tra gli esclusi, l’estrazione di petrolio e gas (73.774 €) e i servizi di supporto all’estrazione (69.151 €) superano la raffinazione.</p>
 
   <footer class="r-foot">
     <span>Fonte: INPS</span>
@@ -96,7 +96,7 @@
       return { code: r["Codice ATECO"], nome: acc(r["Settore ATECO"]), n: R.num(r["Lavoratori"]), tot: R.num(r["Retribuzioni"]),
         media: R.num(r["Media annua"]), sett: R.num(r["Settimane medie"]), wk: R.num(r["Media settimanale"]) };
     });
-    var avg = d3.sum(rows, function (d) { return d.tot; }) / d3.sum(rows, function (d) { return d.n; });
+    var avg = 453019293589 / 17994310;   // totale Inps, tutti i settori
     var byPay = rows.slice().sort(function (a, b) { return b.media - a.media; });
     byPay.forEach(function (d, i) { d.rank = i + 1; });
     var low = byPay[byPay.length - 1], high = byPay[0];
