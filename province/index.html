@@ -13,12 +13,7 @@
 <style>
   .prov { stroke: var(--bg); stroke-width: .6; cursor: pointer; }
   .outline { fill: none; stroke: var(--ink); stroke-width: 1.4; pointer-events: none; }
-  .scale { max-width: 360px; margin: 0 0 12px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .scale__bar { height: 10px; border-radius: 2px; background: linear-gradient(to right, var(--blue-5), var(--blue-4), var(--blue-3), var(--blue-2), var(--blue-1)); }
-  .scale__ticks { position: relative; height: 22px; }
-  .scale__ticks span { position: absolute; top: 5px; transform: translateX(-50%); white-space: nowrap; }
-  .scale__ticks span:first-child { transform: none; }
-  .scale__ticks span:last-child { transform: translateX(-100%); }
+  .key-prov { margin: 0 0 12px; }
   .rank { font-size: 13px; width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   .rank td { padding: 5px 0; border-top: 1px solid var(--rule); }
   .rank td:last-child { text-align: right; font-weight: 600; }
@@ -32,7 +27,7 @@
   </header>
 
   <figure class="r-chart" id="map" style="margin-left:0;margin-right:0">
-    <div class="scale" id="key" aria-hidden="true"><div class="scale__bar"></div><div class="scale__ticks"></div></div>
+    <div class="r-key key-prov" id="key"></div>
   </figure>
 
   <div class="r-panels">
@@ -52,12 +47,16 @@
 (function () {
   var R = Radar, fmt = R.fmt;
   var eur = function (v) { return fmt(v, 0) + " €"; };
-  // scala continua da MIN a MAX euro su cinque tonalità; oltre MAX il colore resta il più scuro
-  var MIN, MAX = 30000;
+  // cinque classi: la soglia 25.176 è la media nazionale; var(--blue-5) è la tinta della classe più bassa
+  var CLASSI = [
+    { fino: 18000, nome: "Meno di 18.000 €" },
+    { fino: 22000, nome: "18.000 – 22.000" },
+    { fino: 25176, nome: "22.000 – 25.176 (media)" },
+    { fino: 30000, nome: "25.176 – 30.000" },
+    { fino: Infinity, nome: "30.000 e oltre" }
+  ];
   function color(v) {
-    var t = Math.max(0, Math.min(1, (v - MIN) / (MAX - MIN))) * 4;
-    var i = Math.min(3, Math.floor(t));
-    return "color-mix(in srgb, var(--blue-" + (4 - i) + ") " + ((t - i) * 100).toFixed(1) + "%, var(--blue-" + (5 - i) + "))";
+    return "var(--blue-" + (5 - CLASSI.findIndex(function (c) { return v < c.fino; })) + ")";
   }
 
   Promise.all([
@@ -85,11 +84,8 @@
       if (!f.d) console.error("Provincia senza dati: " + f.properties.nome);
     });
 
-    MIN = last.media;
-    var ticks = [MIN, 18000, 22000, MAX];
-    d3.select("#key .scale__ticks").selectAll("span").data(ticks).join("span")
-      .style("left", function (v) { return (v - MIN) / (MAX - MIN) * 100 + "%"; })
-      .text(function (v, i) { return i === 0 ? fmt(v, 0) : v === MAX ? fmt(v, 0) + " e oltre" : fmt(v, 0); });
+    d3.select("#key").selectAll("span").data(CLASSI).join("span")
+      .html(function (c, i) { return '<i class="sw" style="background:var(--blue-' + (5 - i) + ')"></i>' + c.nome; });
 
     [["#top", sorted.slice(0, 5)], ["#bottom", sorted.slice(-5).reverse()]].forEach(function (t) {
       d3.select(t[0]).html(t[1].map(function (d) {
