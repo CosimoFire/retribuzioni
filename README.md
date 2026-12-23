@@ -18,7 +18,7 @@ Note sui dati:
 
 Per aggiornare un grafico basta sostituire il CSV in `data/` mantenendo le stesse colonne.
 
-Grafico sull’inflazione: retribuzioni 2014-2024 dal documento Inps «Analisi della dinamica retributiva dei lavoratori dipendenti» (gennaio 2026), 2025 dall’Osservatorio Inps sul settore privato (novembre 2026); indice Istat Nic, medie annue (da esploradati.istat.it); il valore reale è espresso in euro del 2014. Iframe con `height="790"` e lo stesso script qui sotto.
+Grafico sull’inflazione: retribuzioni 2014-2024 dal documento Inps «Analisi della dinamica retributiva dei lavoratori dipendenti» (gennaio 2026), 2025 dall’Osservatorio Inps sul settore privato (novembre 2026); indice Istat Nic, medie annue (da esploradati.istat.it); la seconda linea è la retribuzione media del 2014 adeguata ai prezzi. Iframe con `height="800"` e lo stesso script qui sotto.
 
 ## Snippet per il CMS
 

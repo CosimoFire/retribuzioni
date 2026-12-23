@@ -24,13 +24,13 @@
   </header>
 
   <div class="r-key" style="margin-top:16px">
-    <span><i class="sw sw--line" style="background:var(--blue-2)"></i>Valore nominale</span>
-    <span><i class="sw sw--line" style="background:var(--red)"></i>Valore reale (in euro del 2014)</span>
+    <span><i class="sw sw--line" style="background:var(--blue-2)"></i>Retribuzione media dell’anno</span>
+    <span><i class="sw sw--line" style="background:var(--red)"></i>Stipendio del 2014 adeguato ai prezzi</span>
   </div>
 
   <figure class="r-chart" id="line" style="margin-left:0;margin-right:0;margin-top:12px"></figure>
 
-  <p class="r-note">Il valore nominale è la retribuzione dell’anno; quello reale la riporta ai prezzi del 2014, togliendo l’aumento misurato dall’indice Istat dei prezzi al consumo (Nic, medie annue). La scala verticale non parte da zero. Le retribuzioni 2014-2024 sono nell’analisi Inps sulla dinamica retributiva (gennaio 2026), quella del 2025 nell’Osservatorio sul settore privato (novembre 2026).</p>
+  <p class="r-note">La linea rossa indica quanto avrebbe dovuto valere, anno per anno, la retribuzione media del 2014 per conservare lo stesso potere d’acquisto, secondo l’indice Istat dei prezzi al consumo (Nic, medie annue). La scala verticale non parte da zero. Le retribuzioni 2014-2024 sono nell’analisi Inps sulla dinamica retributiva (gennaio 2026), quella del 2025 nell’Osservatorio sul settore privato (novembre 2026).</p>
 
   <footer class="r-foot">
     <span>Fonte: INPS, Istat</span>
@@ -48,8 +48,8 @@
     var rows = csv.map(function (r) {
       return { anno: +r["Anno"], nom: R.num(r["Retribuzione media annua"]), nic: R.num(r["Inflazione Nic"]), idx: R.num(r["Indice Nic"]) };
     });
-    // valore reale: retribuzione nominale divisa per l'aumento dei prezzi dal primo anno
-    rows.forEach(function (d) { d.real = d.nom / (d.idx / rows[0].idx); });
+    // stipendio del primo anno adeguato all'aumento dei prezzi
+    rows.forEach(function (d) { d.adj = rows[0].nom * d.idx / rows[0].idx; });
     var data = rows, first = data[0], last = data[data.length - 1];
 
     var host = document.getElementById("line");
@@ -61,13 +61,13 @@
       var H = narrow ? 380 : 440;
       var m = { top: 20, right: 24, bottom: 30, left: 52 };
       var w = W - m.left - m.right, h = H - m.top - m.bottom;
-      var all = data.map(function (d) { return d.nom; }).concat(data.map(function (d) { return d.real; }));
+      var all = data.map(function (d) { return d.nom; }).concat(data.map(function (d) { return d.adj; }));
       var x = d3.scaleLinear().domain(d3.extent(rows, function (d) { return d.anno; })).range([0, w]);
       var y = d3.scaleLinear().domain([Math.floor((d3.min(all) - 500) / 2000) * 2000, Math.ceil((d3.max(all) + 500) / 2000) * 2000]).range([h, 0]);
 
       d3.select(host).select("svg").remove();
       var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
-        .attr("aria-label", "Retribuzione media dal " + first.anno + " al " + last.anno + ": da " + eur(first.nom) + " a " + eur(last.nom) + "; in valore reale, a prezzi del " + first.anno + ", da " + eur(first.real) + " a " + eur(last.real) + ".");
+        .attr("aria-label", "Retribuzione media dal " + first.anno + " al " + last.anno + ": da " + eur(first.nom) + " a " + eur(last.nom) + "; lo stipendio del " + first.anno + " adeguato ai prezzi arriverebbe a " + eur(last.adj) + ".");
       var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
 
       var yt = y.ticks(5);
@@ -79,7 +79,7 @@
         .attr("class", "tick-label").attr("text-anchor", "middle").attr("y", h + 20)
         .attr("x", function (d) { return x(d.anno); }).text(function (d) { return d.anno; });
 
-      var serie = [["nom", "var(--blue-2)", -10], ["real", "var(--red)", 18]];
+      var serie = [["nom", "var(--blue-2)", "adj"], ["adj", "var(--red)", "nom"]];
       serie.forEach(function (s) {
         g.append("path").attr("class", "serie").style("stroke", s[1])
           .attr("d", d3.line().x(function (d) { return x(d.anno); }).y(function (d) { return y(d[s[0]]); })(rows));
@@ -91,7 +91,8 @@
       serie.forEach(function (s) {
         g.append("g").style("pointer-events", "none").selectAll("text").data(shown).join("text").attr("class", "val")
           .style("fill", s[1]).attr("text-anchor", function (d) { return narrow && d === first ? "start" : "middle"; })
-          .attr("x", function (d) { return x(d.anno); }).attr("y", function (d) { return y(d[s[0]]) + s[2]; })
+          .attr("x", function (d) { return x(d.anno); }).attr("y", function (d) { // il valore più alto va sopra il punto, l'altro sotto
+            return y(d[s[0]]) + (d[s[0]] > d[s[2]] || (d[s[0]] === d[s[2]] && s[0] === "nom") ? -10 : 18); })
           .text(function (d) { return fmt(d[s[0]], 0); });
       });
 
@@ -102,9 +103,9 @@
           var yr = x.invert(d3.pointer(ev, g.node())[0]);
           var d = data.reduce(function (a, b) { return Math.abs(b.anno - yr) < Math.abs(a.anno - yr) ? b : a; });
           dot.style("display", null).attr("x1", x(d.anno)).attr("x2", x(d.anno));
-          tip.show(R.tipHTML({ title: String(d.anno), value: eur(d.nom), unit: "nominali",
-            rows: [["Valore reale (euro 2014)", eur(d.real)]].concat(d.nic == null ? [] : [["Inflazione dell’anno", pct(d.nic / 100)]]) }),
-            x(d.anno) + m.left, y(Math.max(d.nom, d.real)) + m.top);
+          tip.show(R.tipHTML({ title: String(d.anno), value: eur(d.nom), unit: "l’anno",
+            rows: [["2014 adeguato ai prezzi", eur(d.adj)], ["Differenza", (d.nom >= d.adj ? "+" : "−") + eur(Math.abs(d.nom - d.adj))]].concat(d.nic == null ? [] : [["Inflazione dell’anno", pct(d.nic / 100)]]) }),
+            x(d.anno) + m.left, y(Math.max(d.nom, d.adj)) + m.top);
         })
         .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
     });
