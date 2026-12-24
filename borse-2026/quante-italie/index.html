@@ -22,13 +22,12 @@
 <main class="radar">
   <header>
     <h1 class="r-title" id="title">Quante Italie servono per fare un colosso americano</h1>
-    <p class="r-sub">Il valore in Borsa di un'azienda Usa a confronto con quello di tutte le società italiane messe insieme. Le aree sono in scala</p>
+    <p class="r-sub">Un'azienda Usa a confronto con tutte le società italiane insieme. Aree in scala</p>
   </header>
   <div class="seg" role="group" aria-label="Scegli l'azienda americana"></div>
   <figure class="r-chart" id="chart"></figure>
   
   <p class="r-note" id="note"></p>
-  <p class="r-note">Edison è esclusa: in Borsa ci sono solo le sue azioni di risparmio e il valore indicato dalla fonte non rappresenta la società</p>
   <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com, capitalizzazioni del 24 dicembre 2026</span><span>Elaborazione Radar – QN</span></footer>
 </main>
 <script>
@@ -52,7 +51,7 @@ Promise.all([R.loadCSV("../data/italiane.csv"), R.loadCSV("../data/aziende.csv")
   var it = res[0].map(function (r) { return { name: r["Società"], v: R.num(r["Capitalizzazione (mld $)"]) }; }).sort(function (a, b) { return b.v - a.v; });
   var us = {}; res[1].forEach(function (r) { if (r["Paese"] === "Usa") us[r["Società"]] = R.num(r["Capitalizzazione (mld $)"]); });
   var T = d3.sum(it, function (d) { return d.v; }), cur = SEL[0], width = 0;
-  d3.select("#note").text("Sono considerate le " + it.length + " società italiane presenti nella classifica della fonte, per un totale di " + fmt(T, 0) + " miliardi di dollari. Stellantis, STMicroelectronics, Tenaris, Exor e Cnh sono attribuite dalla fonte ad altri Paesi. La capitalizzazione è il valore delle azioni, non il fatturato");
+  d3.select("#note").text(it.length + " società italiane, " + fmt(T, 0) + " miliardi di dollari in tutto. Stellantis e altre sono attribuite ad altri Paesi; esclusa Edison");
   d3.select(".seg").selectAll("button").data(SEL).join("button").attr("type", "button")
     .text(function (d) { return NICE[d] || d; })
     .on("click", function (e, d) { cur = d; reset(); draw(width, "static"); big(); R.scheduleHeight(); });

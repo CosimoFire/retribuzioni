@@ -18,6 +18,9 @@
 .menu select { font:600 13px var(--sans); color:var(--ink); background:var(--tip-bg); border:1px solid var(--rule); border-radius:2px; padding:7px 8px; width:100%; }
 .bub-label { pointer-events:none; font-weight:600; fill:#fff; }
 .row-label { font-size:13px; font-weight:600; fill:var(--ink); }
+.menu { align-items:flex-end; }
+.menu label.main { flex:1 1 230px; max-width:320px; font-size:14px; font-weight:700; color:var(--ink); }
+.varlab { margin:12px 0 5px; font-size:12px; font-weight:700; color:var(--ink); }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
@@ -26,25 +29,22 @@
 <main class="radar">
   <header>
     <h1 class="r-title" id="title">Com'è cambiata la capitalizzazione in un anno</h1>
-    <p class="r-sub">Variazione della capitalizzazione tra il 2 gennaio e il 24 dicembre 2026, calcolata in dollari. L'area di ogni cerchio è proporzionale al valore di oggi</p>
+    <p class="r-sub">L'area di ogni cerchio è il valore di oggi, in dollari</p>
   </header>
 
   <div class="menu">
-    <label><span>Settore</span><select id="f-sector"><option value="">Tutti i settori</option></select></label>
+    <label class="main"><span>Scegli il settore che ti interessa</span><select id="f-sector"><option value="">Tutti i settori</option></select></label>
     <label><span>Andamento</span><select id="f-trend"><option value="">Tutte</option><option value="up">Solo in crescita</option><option value="down">Solo in calo</option></select></label>
   </div>
 
 
-  <div class="seg" role="group" aria-label="Vista del grafico">
-    <button type="button" data-view="all" aria-pressed="true">Tutte insieme</button>
-    <button type="button" data-view="sector" aria-pressed="false">Per settore</button>
-  </div>
+
 
   <p class="r-note" id="none" style="display:none">Nessuna società con questi filtri.</p>
   <figure class="r-chart" id="swarm"></figure>
-  <div class="r-key"><span><i class="sw" style="background:var(--blue)"></i>In crescita</span><span><i class="sw" style="background:var(--red)"></i>In calo</span><span><i class="sw" style="background:var(--grey)"></i>Invariata</span></div>
+  <p class="varlab">Variazione % 24/12 vs. 3/1</p>
+  <div class="r-key" style="margin-top:0"><span><i class="sw" style="background:var(--blue)"></i>In crescita</span><span><i class="sw" style="background:var(--red)"></i>In calo</span><span><i class="sw" style="background:var(--grey)"></i>Invariata</span></div>
   <p class="r-note" id="note"></p>
-  <p class="r-note">Edison è esclusa: in Borsa ci sono solo le sue azioni di risparmio e il valore indicato dalla fonte non rappresenta la società</p>
 
   <footer class="r-foot">
     <span>Fonte: CompaniesMarketCap.com, dati del 24 dicembre 2026</span>
@@ -70,7 +70,7 @@
     var growth = (tNow / tOld - 1) * 100;
     var best = d3.greatest(data, function (d) { return d.chg; }), worst = d3.least(data, function (d) { return d.chg; });
 
-    d3.select("#note").text("Sono considerate le prime 100 società italiane per capitalizzazione attuale secondo la classificazione della fonte. Bending Spoons e Gens Aurea, quotate nel 2026, sono escluse perché manca il confronto. Stellantis, STMicroelectronics, Tenaris, Exor e Cnh sono attribuite dalla fonte ad altri Paesi. La variazione risente di operazioni sul capitale e del cambio: l'euro ha perso circa il 9% sul dollaro, e in euro le variazioni sono più alte (per il totale circa +13% invece di +3%)");
+    d3.select("#note").text("Prime 100 società italiane, senza Bending Spoons e Gens Aurea (quotate nel 2026) ed Edison. In euro le variazioni sono circa 10 punti più alte");
     var host = document.getElementById("swarm");
     var tip = R.tooltip(host), view = "all", width = 0;
     function reset() { tip.hide(); d3.select(host).selectAll("circle.mark").classed("is-dimmed", false); }
@@ -117,7 +117,7 @@
           return { g: g, p: p, lo: lo, span: hi - lo, head: g.name ? 26 : (narrow ? 40 : 46), foot: g.name ? 10 : (narrow ? 34 : 38) };
         });
         return { parts: parts, h: top + d3.sum(parts, function (q) { return q.head + q.span + q.foot; }) + 26 };
-      }, 0.6, 1.7);
+      }, 0.3, 1.9);
       var y = top, nodes = [], pad = lay.extra / Math.max(1, lay.parts.length);
       lay.parts.forEach(function (q) {
         q.g.y = y; y += q.head + pad / 2;
@@ -152,7 +152,7 @@
       function show(e, n) {
         c.classed("is-dimmed", function (o) { return o !== n; });
         tip.show(R.tipHTML({ title: n.d.name, value: sign(n.d.chg),
-          rows: [["Oggi", fmt(n.d.now, 1) + " mld $"], ["2 gennaio", fmt(n.d.old, 1) + " mld $"]], note: n.d.sector }), n.x, n.cy);
+          rows: [["Oggi", fmt(n.d.now, 1) + " mld $"], ["3/1", fmt(n.d.old, 1) + " mld $"]], note: n.d.sector }), n.x, n.cy);
       }
       c.style("cursor", "pointer").on("pointerenter", show).on("pointerdown", show).on("pointerleave", function (e) { if (e.pointerType === "mouse") reset(); });
 
@@ -188,6 +188,7 @@
 
     d3.select("#f-sector").selectAll("option.s").data(Array.from(new Set(data.map(function (d) { return d.sector; }))).sort(function (a, b) { return a.localeCompare(b, "it"); }))
       .join("option").attr("class", "s").attr("value", String).text(String);
+    d3.select("#f-sector").property("value", "Banche e finanza");   // prima vista: un solo settore
     d3.selectAll(".menu select").on("change", function () { reset(); draw(width, "static"); R.scheduleHeight(); });
     R.responsive(host, draw);
     d3.selectAll(".seg button").on("click", function () {

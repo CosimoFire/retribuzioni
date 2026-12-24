@@ -15,6 +15,7 @@
 .menu select { font:600 13px var(--sans); color:var(--ink); background:var(--tip-bg); border:1px solid var(--rule); border-radius:2px; padding:7px 8px; width:100%; }
 .sec { font-size:12px; font-weight:600; fill:var(--ink); }
 .radar { max-width:1200px; }
+.varlab { margin:12px 0 5px; font-size:12px; font-weight:700; color:var(--ink); }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
@@ -23,10 +24,11 @@
 <main class="radar">
   <header>
     <h1 class="r-title">La mappa delle società italiane</h1>
-    <p class="r-sub">Le 150 società italiane che valgono di più. L'area è il valore in Borsa di oggi, il colore la variazione dal 2 gennaio 2026, in dollari</p>
+    <p class="r-sub">Le 150 società italiane che valgono di più. L'area è il valore in Borsa di oggi, il colore la variazione, in dollari</p>
   </header>
   <div class="menu" id="menu"></div>
-  <div class="r-key" id="key" style="margin-top:20px"></div>
+  <p class="varlab">Variazione % 24/12 vs. 3/1</p>
+  <div class="r-key" id="key" style="margin-top:0"></div>
   <figure class="r-chart" id="chart" style="margin-top:12px"></figure>
   <p class="r-note">Settori raggruppati da Radar a partire dalle categorie della fonte. Stellantis, STMicroelectronics, Tenaris, Exor e Cnh sono attribuite ad altri Paesi. La variazione risente anche del cambio e di operazioni sul capitale. I valori sono in dollari e nel 2026 l'euro ha perso circa il 9% sul dollaro: calcolate in euro le variazioni sono più alte (per le italiane circa +13% invece di +3%). Per le italiane più piccole senza dato del 2 gennaio vale il 31 dicembre 2025. Edison è esclusa: in Borsa ci sono solo le sue azioni di risparmio e il valore indicato dalla fonte non rappresenta la società</p>
   <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com, dati del 24 dicembre 2026</span><span>Elaborazione Radar – QN</span></footer>
@@ -55,7 +57,7 @@
       up = cmp.filter(function (d) { return d.chg > 0; }).length;
       var one = pick.trend !== "";
       d3.select("#big-num").text(one ? data.length : up + " su " + cmp.length);
-      d3.select("#big-label").text(one ? "società " + (pick.trend === "up" ? "in crescita" : "in calo") + " con i filtri scelti" : "le società mostrate che valgono più che al 2 gennaio");
+      d3.select("#big-label").text(one ? "società " + (pick.trend === "up" ? "in crescita" : "in calo") + " con i filtri scelti" : "le società mostrate che valgono più che al 3/1");
     }
     count();
     function uniq(k) { return Array.from(new Set(all.map(function (d) { return d[k]; }))).sort(function (a, b) { return a.localeCompare(b, "it"); }); }
@@ -90,7 +92,7 @@
         .paddingTop(function (n) { return n.depth === 1 ? 18 : 0; }).round(true)(root);
       d3.select(host).select("svg").remove();
       var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
-        .attr("aria-label", "Mappa di " + data.length + " società: " + up + " su " + cmp.length + " valgono più che al 2 gennaio");
+        .attr("aria-label", "Mappa di " + data.length + " società: " + up + " su " + cmp.length + " valgono più che al 3/1");
       if (!data.length) { svg.append("text").attr("class", "sec").attr("x", 0).attr("y", 20).text("Nessuna società con questi filtri"); return; }
 
       svg.selectAll(".sec").data(root.children || []).join("text").attr("class", "sec")

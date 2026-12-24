@@ -23,11 +23,11 @@
 <main class="radar">
   <header>
     <h1 class="r-title">In quali settori lavorano le grandi aziende</h1>
-    <p class="r-sub">Le prime 150 società per valore in Borsa, raggruppate per settore. L'area di ogni cerchio è proporzionale alla capitalizzazione</p>
+    <p class="r-sub">Le prime 150 società per settore. L'area è il valore in Borsa</p>
   </header>
   <div class="seg" role="group" aria-label="Area"><button type="button" data-a="Italia" aria-pressed="true">Italia</button><button type="button" data-a="Europa" aria-pressed="false">Europa</button><button type="button" data-a="Mondo" aria-pressed="false">Mondo</button></div>
   <figure class="r-chart" id="chart" style="margin-top:20px"></figure>
-  <p class="r-note">La percentuale è il peso del settore sul valore totale delle 150 società. I cerchi si confrontano dentro la stessa area, non tra un'area e l'altra; i più piccoli sono leggermente ingranditi per restare visibili. L'Europa comprende l'Italia, il Regno Unito e la Svizzera. Settori raggruppati da Radar a partire dalle categorie della fonte. Edison è esclusa: in Borsa ci sono solo le sue azioni di risparmio e il valore indicato dalla fonte non rappresenta la società</p>
+  <p class="r-note">Percentuale sul valore delle 150; i settori sotto il 4% sono riuniti. L'Europa include l'Italia; esclusa Edison</p>
   <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com, capitalizzazioni del 24 dicembre 2026</span><span>Elaborazione Radar – QN</span></footer>
 </main>
 <script>
@@ -58,9 +58,16 @@
         c.forEach(function (n) { n.x -= e.x; n.y -= e.y; });
         return { c: c, R: e.r };
       };
-      var minW = narrow ? (W - 10) / 2 : 138, gap = 10;
+      // i settori piccoli stanno insieme: il grafico resta corto
+      var small = groups.filter(function (g) { return g.v / total < 0.04; });
+      if (small.length > 1) {
+        groups = groups.filter(function (g) { return g.v / total >= 0.04; });
+        var rest = d3.merge(small.map(function (g) { return g.list; })).sort(function (a, b) { return b.v - a.v; });
+        groups.push({ s: "Altri settori", list: rest, v: d3.sum(rest, function (d) { return d.v; }) });
+      }
+      var gap = 8, minW = narrow ? Math.floor((W - 2 * gap) / 3) : 130;
       var lay = R.fit(host, function (s) {
-        var want = Math.min((narrow ? W * 0.235 : W * 0.25) * s, W / 2 - 6), k = want / pack(groups[0], 1).R;
+        var want = Math.min((narrow ? W * 0.17 : W * 0.17) * s, W / 2 - 6), k = want / pack(groups[0], 1).R;
         for (var i = 0; i < 4; i++) k *= want / pack(groups[0], k).R;
         var lines = [], line = [], used = 0;
         groups.forEach(function (g) {
@@ -70,7 +77,7 @@
         });
         lines.push(line);
         return { lines: lines, h: d3.sum(lines, function (l) { return 2 * d3.max(l, function (q) { return q.R; }) + 66; }) - 16 };
-      }, 0.6, 2);
+      }, 0.45, 2);
       var y = 0, nodes = [], pad = lay.extra / lay.lines.length;
       lay.lines.forEach(function (l) {
         var h = 2 * d3.max(l, function (q) { return q.R; }), x = (W - d3.sum(l, function (q) { return q.w; }) - gap * (l.length - 1)) / 2;

@@ -19,6 +19,7 @@
 .menu label.main { flex:1 1 230px; max-width:320px; font-size:14px; font-weight:700; color:var(--ink); }
 .sec { font-size:12px; font-weight:600; fill:var(--ink); }
 .radar { max-width:1200px; }
+.varlab { margin:12px 0 5px; font-size:12px; font-weight:700; color:var(--ink); }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
@@ -27,13 +28,14 @@
 <main class="radar">
   <header>
     <h1 class="r-title" id="title">La mappa delle società in Borsa</h1>
-    <p class="r-sub"><span id="who">Le 100 società che valgono di più al mondo</span>. Area: valore in Borsa. Colore: variazione dal 2 gennaio, in dollari</p>
+    <p class="r-sub"><span id="who">Le 100 società che valgono di più al mondo</span>. Area: valore in Borsa. Colore: variazione, in dollari</p>
   </header>
   <div class="seg" role="group" aria-label="Area"><button type="button" data-a="Mondo" aria-pressed="true">Mondo</button><button type="button" data-a="Italia" aria-pressed="false">Italia</button><button type="button" data-a="Europa" aria-pressed="false">Europa</button></div>
   <div class="menu" id="menu"></div>
-  <div class="r-key" id="key" style="margin-top:14px"></div>
+  <p class="varlab">Variazione % 24/12 vs. 3/1</p>
+  <div class="r-key" id="key" style="margin-top:0"></div>
   <figure class="r-chart" id="chart" style="margin-top:12px"></figure>
-  <p class="r-note">Prime 100 per valore in ogni area; l'Europa include Italia, Regno Unito e Svizzera. In euro le variazioni sono circa 10 punti più alte. Stellantis e altre italiane sono attribuite ad altri Paesi; esclusa Edison (quotate solo le azioni di risparmio)</p>
+  <p class="r-note">Prime 100 per valore in ogni area. In euro le variazioni sono circa 10 punti più alte. Stellantis e altre sono attribuite ad altri Paesi; esclusa Edison</p>
   <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com, dati del 24 dicembre 2026</span><span>Elaborazione Radar – QN</span></footer>
 </main>
 <script>
@@ -47,7 +49,7 @@
     { label: "da +5 a +20%", test: function (v) { return v < 20; }, fill: "var(--blue-3)", ink: "var(--on-dark)" },
     { label: "oltre +20%", test: function () { return true; }, fill: "var(--blue-2)", ink: "var(--on-dark)" }
   ];
-  var NEW = { label: "senza valore al 2 gennaio", fill: "var(--grey-3)", ink: "var(--on-dark)" };
+  var NEW = { label: "senza dato al 3/1", fill: "var(--grey-3)", ink: "var(--on-dark)" };
   var cls = function (d) { return d.chg == null ? NEW : CL.find(function (c) { return c.test(d.chg); }); };
   var pct = function (v, dec) { return v == null ? "nuova" : (v > 0 ? "+" : "") + fmt(v, dec || 0) + "%"; };
 
@@ -108,14 +110,14 @@
 
     function draw(W) {
       width = W;
-      var H = R.fill(host, R.isNarrow(W) ? 520 : 600, 300);
+      var H = R.fill(host, R.isNarrow(W) ? 420 : 480, 230);
       var root = d3.hierarchy({ children: Array.from(d3.group(data, function (d) { return d.sector; }), function (g) { return { name: g[0], children: g[1] }; }) })
         .sum(function (d) { return d.v || 0; }).sort(function (a, b) { return b.value - a.value; });
       d3.treemap().tile(d3.treemapSquarify).size([W, H]).paddingOuter(function (n) { return n.depth === 1 ? 2 : 0; }).paddingInner(2)
         .paddingTop(function (n) { return n.depth === 1 ? 18 : 0; }).round(true)(root);
       d3.select(host).select("svg").remove();
       var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
-        .attr("aria-label", "Mappa di " + data.length + " società: " + up + " su " + cmp.length + " valgono più che al 2 gennaio");
+        .attr("aria-label", "Mappa di " + data.length + " società: " + up + " su " + cmp.length + " valgono più che al 3/1");
       if (!data.length) { svg.append("text").attr("class", "sec").attr("x", 0).attr("y", 20).text("Nessuna società con questi filtri"); return; }
 
       svg.selectAll(".sec").data(root.children || []).join("text").attr("class", "sec")
@@ -155,7 +157,7 @@
         g.classed("is-dimmed", function (o) { return o !== n; });
         var d = n.data;
         tip.show(R.tipHTML({ title: d.name, value: d.chg == null ? "Nuova" : pct(d.chg, 1), rows: [["Valore oggi", fmt(d.v, 1) + " mld $"]],
-          note: d.sector + (d.chg == null ? ". Manca il valore al 2 gennaio" : "") }), (n.x0 + n.x1) / 2, (n.y0 + n.y1) / 2);
+          note: d.sector + (d.chg == null ? ". Manca il dato al 3/1" : "") }), (n.x0 + n.x1) / 2, (n.y0 + n.y1) / 2);
       }
       g.style("cursor", "pointer").on("pointerenter", show).on("pointerdown", show).on("pointerleave", function (e) { if (e.pointerType === "mouse") reset(); });
     }

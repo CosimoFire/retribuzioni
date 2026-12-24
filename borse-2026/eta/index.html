@@ -22,15 +22,14 @@
 <main class="radar">
   <header>
     <h1 class="r-title" id="title">Quanto sono vecchie le aziende</h1>
-    <p class="r-sub">Anno di nascita delle prime 50 società italiane, europee e americane per valore. L'area di ogni cerchio è proporzionale al valore in Borsa, con la stessa scala per i tre gruppi</p>
+    <p class="r-sub">Le prime 50 società per valore. L'area è il valore in Borsa</p>
   </header>
   <div class="seg" role="group" aria-label="Quale anno"><button type="button" data-k="now" aria-pressed="true">Società di oggi</button><button type="button" data-k="old" aria-pressed="false">Origine più antica</button></div>
   
   <figure class="r-chart" id="chart"></figure>
   
   <p class="r-note" id="note"></p>
-  <p class="r-note">Edison è esclusa: in Borsa ci sono solo le sue azioni di risparmio e il valore indicato dalla fonte non rappresenta la società</p>
-  <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com (capitalizzazioni del 24 dicembre 2026); anni di origine verificati su Wikipedia</span><span>Elaborazione Radar – QN</span></footer>
+  <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com (24 dicembre 2026) e Wikipedia</span><span>Elaborazione Radar – QN</span></footer>
 </main>
 <script>
 (function () {
@@ -56,9 +55,8 @@ R.loadCSV("../data/eta.csv").then(function (rows) {
     data.forEach(function (d) { d.y = d[mode]; });
     mi = med("Italia"); me = med("Europa"); mu = med("Usa");
     var recent = function (c) { return by(c).filter(function (d) { return d.y >= 1990; }).length; };
-    d3.select("#note").text("Nate dal 1990 in poi, su 50: " + recent("Italia") + " italiane, " + recent("Europa") + " europee e " + recent("Usa") + " americane. " +
-      (mode === "now" ? "L'anno è quello in cui è nata la società di oggi: per chi deriva da una fusione alla pari o da una scissione vale quella data, le acquisizioni non contano."
-        : "L'anno è quello del più antico predecessore diretto.") + " L'Europa comprende anche Italia, Regno Unito e Svizzera. I cerchi più piccoli sono leggermente ingranditi per restare visibili");
+    d3.select("#note").text("Nate dal 1990, su 50: " + recent("Italia") + " italiane, " + recent("Europa") + " europee, " + recent("Usa") + " americane. " +
+      (mode === "now" ? "Anno della società di oggi" : "Anno del predecessore più antico") + "; esclusa Edison");
   }
   headline();
   d3.selectAll(".seg button").on("click", function () {
@@ -90,7 +88,7 @@ R.loadCSV("../data/eta.csv").then(function (rows) {
         return { g: g, p: placed, lo: lo, span: hi - lo };
       });
       return { parts: parts, h: 22 + d3.sum(parts, function (q) { return 16 + q.span + 34; }) - 12 + 24 };
-    }, 0.6, 1.9);
+    }, 0.45, 1.9);
     var y = 22, nodes = [], heads = [], pad = lay.extra / 3;
     lay.parts.forEach(function (q) {
       heads.push({ t: q.g[0] === "Usa" ? "Stati Uniti" : q.g[0], y: y });

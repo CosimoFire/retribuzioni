@@ -30,14 +30,14 @@ th.l, td.l { text-align:left; } td small { display:block; color:var(--ink-2); fo
 <main class="radar">
   <header>
     <h1 class="r-title" id="title">Com'è cambiata la classifica</h1>
-    <p class="r-sub">Capitalizzazione a fine anno dal 2022 al 2025 e al 24 dicembre 2026, in dollari</p>
+    <p class="r-sub">Le prime 10 dal 2022 al 24 dicembre 2026, per valore in Borsa in dollari</p>
   </header>
   <div class="menu">
     <div class="seg" role="group" aria-label="Area"><button type="button" data-a="Italia" aria-pressed="true">Italia</button><button type="button" data-a="Europa" aria-pressed="false">Europa</button><button type="button" data-a="Mondo" aria-pressed="false">Mondo</button></div>
     <label><span>Settore</span><select id="f-sector"></select></label>
   </div>
-  <figure class="r-chart" id="bump"><p class="r-chart__head">Come cambiano le prime 10</p><p class="r-chart__sub">Posizione in classifica anno per anno. Il colore e la freccia dicono quanti posti ha guadagnato o perso dal 2022, o dalla quotazione. Accanto, il valore di oggi</p><div class="r-key" style="margin:0 0 10px"><span><i class="sw" style="background:var(--blue)"></i>Ha guadagnato posti</span><span><i class="sw" style="background:var(--red)"></i>Ha perso posti</span><span><i class="sw" style="background:var(--grey)"></i>Stesso posto o nuova</span></div></figure>
-  <p class="r-note">Le posizioni degli anni passati sono calcolate tra le società che oggi sono in cima alla classifica (70 in Italia e in Europa, 200 nel mondo): chi nel frattempo è uscito non compare. Il Paese è quello indicato dalla fonte, che colloca in Europa anche gruppi con sede legale in Irlanda o Regno Unito. Stellantis, STMicroelectronics e Tenaris sono attribuite ad altri Paesi e non compaiono nella classifica italiana. La variazione riguarda la capitalizzazione: risente anche di cambi, fusioni e aumenti di capitale. I valori sono in dollari e nel 2026 l'euro ha perso circa il 9% sul dollaro: calcolate in euro le variazioni sono più alte (per le grandi italiane circa +15% invece di +5%). Edison è esclusa: in Borsa ci sono solo le sue azioni di risparmio e il valore indicato dalla fonte non rappresenta la società</p>
+  <figure class="r-chart" id="bump"><div class="r-key" style="margin:0 0 10px"><span><i class="sw" style="background:var(--blue)"></i>Ha guadagnato posti</span><span><i class="sw" style="background:var(--red)"></i>Ha perso posti</span><span><i class="sw" style="background:var(--grey)"></i>Stesso posto o nuova</span></div></figure>
+  <p class="r-note">Posizioni calcolate tra le società oggi in cima alla classifica. In dollari: in euro le variazioni sono circa 10 punti più alte. Stellantis e altre sono attribuite ad altri Paesi; esclusa Edison</p>
   <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com, dati del 24 dicembre 2026</span><span>Elaborazione Radar – QN</span></footer>
 </main>
 <script>
@@ -76,19 +76,21 @@ th.l, td.l { text-align:left; } td small { display:block; color:var(--ink-2); fo
       var m = { l: narrow ? 40 : 46, r: narrow ? 104 : 172, t: 24, b: 8 };
       var deep = d3.max(top, function (d) { return d3.max(d.r, function (r) { return r || 0; }); });
       var last = Math.min(Math.max(deep, top.length), MAX), out = deep > MAX;
-      var rows_ = last + (out ? 1.4 : 0);
-      var H = R.fill(host, m.t + rows_ * (narrow ? 30 : 34) + m.b, m.t + rows_ * 24 + m.b);
+      // le etichette stanno solo sulle prime 10: sotto, le posizioni sono più strette
+      var units = function (r) { return r <= 10 ? r : 10 + (r - 10) * 0.4; };
+      var rows_ = units(last) + (out ? 0.9 : 0);
+      var H = R.fill(host, m.t + rows_ * (narrow ? 29 : 32) + m.b, m.t + rows_ * 26 + m.b);
       var step = Math.min(110, (H - m.t - m.b) / rows_);
       var x = d3.scalePoint().domain(d3.range(5)).range([m.l + 12, W - m.r]);
-      var y = function (r) { return m.t + (r > MAX ? MAX + 1.4 : r) * step - step / 2; };
+      var y = function (r) { return m.t + (r > MAX ? units(MAX) + 0.9 : units(r)) * step - step / 2; };
       // posti guadagnati dal primo anno disponibile; null se la società è appena arrivata in Borsa
       var moved = function (d) { var i = d.r.findIndex(function (r) { return r != null; }); return i > 3 ? null : d.r[i] - d.r[4]; };
       var color = function (d) { var k = moved(d); return k > 0 ? "var(--blue)" : k < 0 ? "var(--red)" : "var(--grey)"; };
       d3.select(host).select("svg").remove();
       var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
         .attr("aria-label", "Posizioni dal 2022 a oggi delle prime 10 società: " + top.map(function (d) { return d.name; }).join(", "));
-      svg.append("g").selectAll("text").data(d3.range(1, last + 1)).join("text").attr("class", "tick-label").attr("x", 0).attr("y", function (r) { return y(r) + 4; }).text(String);
-      if (out) svg.append("text").attr("class", "tick-label").attr("x", 0).attr("y", y(MAX + 1) + 4).text("oltre 15");
+      svg.append("g").selectAll("text").data(d3.range(1, Math.min(last, 10) + 1).concat(last > 10 ? [last] : [])).join("text").attr("class", "tick-label").attr("x", 0).attr("y", function (r) { return y(r) + 4; }).text(String);
+      if (out) svg.append("text").attr("class", "tick-label").attr("x", 0).attr("y", y(MAX + 1) + 4).text("oltre");
       svg.append("g").selectAll("text").data(KEYS).join("text").attr("class", "tick-label").attr("text-anchor", "middle")
         .attr("x", function (k, i) { return x(i); }).attr("y", 12).text(function (k) { return k === "Oggi" ? "oggi" : narrow ? "’" + k.slice(2) : k; });
 
