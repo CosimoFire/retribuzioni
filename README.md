@@ -7,6 +7,7 @@ Indice con anteprime e snippet: https://cosimofire.github.io/retribuzioni/
 | Retribuzioni per provincia (mappa) | https://cosimofire.github.io/retribuzioni/province/ | `data/province_2025_mappa.csv`, confini `data/province.geojson` |
 | Retribuzioni per settore (beeswarm Ateco) | https://cosimofire.github.io/retribuzioni/ateco/ | `data/ateco_2025_grafico.csv` |
 | Retribuzioni e inflazione (retribuzione media 2014-2025 e inflazione) | https://cosimofire.github.io/retribuzioni/inflazione/ | `data/retribuzioni_inflazione.csv` |
+| Retribuzioni per età (media 2025 e stima su 312 giornate) | https://cosimofire.github.io/retribuzioni/eta/ | `data/retribuzioni_eta_2025.csv` |
 
 Fonte: INPS. Retribuzione media annua lorda dei lavoratori dipendenti, 2025. Elaborazione Radar – QN.
 

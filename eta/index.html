@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retribuzioni per età – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .val { font-size: 12px; font-weight: 600; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .val--est { font-weight: 500; fill: var(--ink-2); }
+  .age { font-size: 12px; font-weight: 600; fill: var(--ink); }
+  .row-hi { fill: var(--ink); opacity: 0; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Retribuzioni per età</h1>
+    <p class="r-sub">Retribuzione media annua lorda dei dipendenti del settore privato (esclusi operai agricoli e domestici) per classe di età, 2025, in euro</p>
+  </header>
+
+  <div class="r-key" style="margin-top:16px">
+    <span><i class="sw" style="background:var(--blue-2)"></i>Media effettiva</span>
+    <span><i class="sw" style="background:var(--blue-4)"></i>Stima su un anno pieno (312 giornate, part-time compreso)</span>
+  </div>
+
+  <figure class="r-chart" id="bars" style="margin-left:0;margin-right:0;margin-top:12px"></figure>
+
+  <footer class="r-foot">
+    <span>Fonte: INPS</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var eur = function (v) { return fmt(v, 0) + " €"; };
+  var hundred = function (v) { return Math.round(v / 100) * 100; };
+
+  R.loadCSV("../data/retribuzioni_eta_2025.csv").then(function (csv) {
+    var data = csv.map(function (r) {
+      var d = { eta: r["Eta"], media: R.num(r["Media"]), gg: R.num(r["Giornate"]),
+        m: R.num(r["Media uomini"]), f: R.num(r["Media donne"]) };
+      d.pieno = hundred(d.media / d.gg * 312);
+      return d;
+    });
+
+    var host = document.getElementById("bars");
+    var tip = R.tooltip(host), clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+
+    R.responsive(host, function (W) {
+      var narrow = R.isNarrow(W);
+      var bar = 15, row = 44;
+      var m = { top: 4, right: narrow ? 50 : 62, bottom: 4, left: narrow ? 70 : 84 };
+      var w = W - m.left - m.right, H = data.length * row + m.top + m.bottom;
+      var x = d3.scaleLinear().domain([0, d3.max(data, function (d) { return d.pieno; })]).range([0, w]);
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Retribuzione media 2025 per classe di età. " + data.map(function (d) { return d.eta + " anni: " + eur(d.media); }).join("; ") + ".");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      var rows = g.selectAll("g").data(data).join("g").attr("transform", function (d, i) { return "translate(0," + i * row + ")"; });
+
+      var hi = rows.append("rect").attr("class", "row-hi").attr("x", -m.left).attr("width", W).attr("height", row - 4);
+      rows.append("text").attr("class", "age").attr("x", -m.left).attr("y", bar + 8).text(function (d) { return d.eta; });
+      [["media", "var(--blue-2)", "val", 4], ["pieno", "var(--blue-4)", "val val--est", 4 + bar + 2]].forEach(function (s) {
+        rows.append("rect").attr("x", 0).attr("y", s[3]).attr("height", bar).attr("rx", 2)
+          .attr("width", function (d) { return x(d[s[0]]); }).style("fill", s[1]);
+        rows.append("text").attr("class", s[2]).attr("x", function (d) { return x(d[s[0]]) + 6; }).attr("y", s[3] + 12)
+          .text(function (d) { return fmt(d[s[0]], 0); });
+      });
+
+      clear = function () { hi.style("opacity", 0); };
+      rows.append("rect").attr("class", "hit").attr("x", -m.left).attr("width", W).attr("height", row)
+        .on("pointermove pointerdown", function (ev, d) {
+          var i = data.indexOf(d);
+          hi.style("opacity", function (e) { return e === d ? 0.06 : 0; });
+          tip.show(R.tipHTML({ title: d.eta + " anni", value: eur(d.media), unit: "l’anno",
+            rows: [["Uomini", eur(d.m)], ["Donne", eur(d.f)], ["Giornate retribuite", fmt(d.gg, 0)], ["Stima anno pieno", eur(d.pieno)]] }),
+            x(d.media) + m.left, i * row + m.top + 4);
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+  }).catch(function (e) { R.fail("#bars", e); });
+})();
+</script>
+</body>
+</html>
