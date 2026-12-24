@@ -10,12 +10,13 @@
 <link rel="stylesheet" href="../assets/radar.css">
 <style>
 .tile text { pointer-events:none; }
-.seg { display:flex; flex-wrap:wrap; gap:6px; margin-top:18px; }
+.seg { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
 .seg button { font:600 13px var(--sans); padding:7px 16px; border:1px solid var(--rule); border-radius:2px; background:transparent; color:var(--ink-2); cursor:pointer; }
 .seg button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:var(--bg); }
-.menu { display:flex; flex-wrap:wrap; gap:8px 12px; margin-top:18px; }
+.menu { display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px 12px; margin-top:14px; }
 .menu label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--ink-2); flex:1 1 150px; max-width:230px; }
 .menu select { font:600 13px var(--sans); color:var(--ink); background:var(--tip-bg); border:1px solid var(--rule); border-radius:2px; padding:7px 8px; width:100%; }
+.menu label.main { flex:1 1 230px; max-width:320px; font-size:14px; font-weight:700; color:var(--ink); }
 .sec { font-size:12px; font-weight:600; fill:var(--ink); }
 .radar { max-width:1200px; }
 </style>
@@ -26,13 +27,13 @@
 <main class="radar">
   <header>
     <h1 class="r-title" id="title">Nvidia perde il 26%, Apple passa in testa</h1>
-    <p class="r-sub"><span id="who">Le 150 società che valgono di più al mondo</span>. L'area è il valore in Borsa di oggi, il colore la variazione dal 2 gennaio 2026, in dollari</p>
+    <p class="r-sub"><span id="who">Le 100 società che valgono di più al mondo</span>. Area: valore in Borsa. Colore: variazione dal 2 gennaio, in dollari</p>
   </header>
   <div class="seg" role="group" aria-label="Area"><button type="button" data-a="Mondo" aria-pressed="true">Mondo</button><button type="button" data-a="Italia" aria-pressed="false">Italia</button><button type="button" data-a="Europa" aria-pressed="false">Europa</button></div>
   <div class="menu" id="menu"></div>
-  <div class="r-key" id="key" style="margin-top:20px"></div>
+  <div class="r-key" id="key" style="margin-top:14px"></div>
   <figure class="r-chart" id="chart" style="margin-top:12px"></figure>
-  <p class="r-note">Per ogni area le prime 150 società per valore di oggi; l'Europa comprende l'Italia, il Regno Unito e la Svizzera. In grigio chi non aveva un valore al 2 gennaio. Settori raggruppati da Radar a partire dalle categorie della fonte. La variazione riguarda la capitalizzazione: risente anche di cambi e operazioni sul capitale. I valori sono in dollari e nel 2026 l'euro ha perso circa il 9% sul dollaro: calcolate in euro le variazioni sono più alte (per le italiane circa +13% invece di +3%). Per le italiane più piccole senza dato del 2 gennaio vale il 31 dicembre 2025. Edison è esclusa: in Borsa ci sono solo le sue azioni di risparmio e il valore indicato dalla fonte non rappresenta la società</p>
+  <p class="r-note">Prime 100 per valore in ogni area; l'Europa include Italia, Regno Unito e Svizzera. In euro le variazioni sono circa 10 punti più alte. Stellantis e altre italiane sono attribuite ad altri Paesi; esclusa Edison (quotate solo le azioni di risparmio)</p>
   <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com, dati del 24 dicembre 2026</span><span>Elaborazione Radar – QN</span></footer>
 </main>
 <script>
@@ -52,53 +53,59 @@
 
   R.loadCSV("../data/mappa-mondo.csv").then(function (rows) {
     var data = rows.map(function (r) { return { name: r["Società"], sym: r["Sigla"], sector: r["Settore"], v: R.num(r["Capitalizzazione (mld $)"]), chg: R.num(r["Variazione %"]), area: r["Area"] }; });
-    var every = data, pick = { area: "Mondo", sector: "", trend: "" }, width = 0;
-    var inArea = function (a) { return every.filter(function (d) { return d.area === a; }); };
+    var every = data, pick = { area: "Mondo", sector: "Banche e finanza", trend: "" }, width = 0;
+    var inArea = function (a) { return every.filter(function (d) { return d.area === a; }).sort(function (x, y) { return y.v - x.v; }).slice(0, 100); };
     var all = inArea("Mondo"); data = all;
     var WHO = { Mondo: "al mondo", Italia: "in Italia", Europa: "in Europa" };
+    // con un settore scelto il titolo conta chi sale e chi scende; con tutti, la notizia dell'area
     function headline() {
-      d3.select("#title").text({ Mondo: "Nvidia perde il 26%, Apple passa in testa", Italia: "In Italia Saipem quasi raddoppia, tra le big Moncler perde il 40%",
-        Europa: "In Europa giù il lusso: Hermès −48%, LVMH −47%" }[pick.area]);
-      d3.select("#who").text("Le " + all.length + " società che valgono di più " + WHO[pick.area]);
+      var mine = all.filter(function (d) { return !pick.sector || d.sector === pick.sector; });
+      var su = mine.filter(function (d) { return d.chg > 0; }).length, giu = mine.filter(function (d) { return d.chg < 0; }).length;
+      d3.select("#title").text(pick.sector ? pick.sector + ": " + su + " in crescita, " + giu + " in calo" :
+        { Mondo: "Nvidia perde il 26%, Apple passa in testa", Italia: "Saipem quasi raddoppia, Moncler giù del 40%",
+          Europa: "Giù il lusso: Hermès −48%, LVMH −47%" }[pick.area]);
+      d3.select("#who").text(pick.sector ? mine.length + " delle prime 100 " + { Mondo: "al mondo", Italia: "italiane", Europa: "europee" }[pick.area] :
+        "Le 100 società che valgono di più " + WHO[pick.area]);
     }
-    headline();
     var cmp, up;
     function count() {
       cmp = data.filter(function (d) { return d.chg != null; });
       up = cmp.filter(function (d) { return d.chg > 0; }).length;
     }
-    count();
     function options(sel, list) { sel.selectAll("option").data(list).join("option").attr("value", function (o) { return o[0]; }).text(function (o) { return o[1]; }); }
     function sectors() {
       var l = Array.from(new Set(all.map(function (d) { return d.sector; }))).sort(function (a, b) { return a.localeCompare(b, "it"); });
       if (l.indexOf(pick.sector) < 0) pick.sector = "";
       return [["", "Tutti i settori"]].concat(l.map(function (v) { return [v, v]; }));
     }
-    function apply() {
+    function filter() {
       data = all.filter(function (d) {
         return (!pick.sector || d.sector === pick.sector) &&
           (!pick.trend || (d.chg != null && (pick.trend === "up" ? d.chg > 0 : d.chg < 0)));
       });
-      count(); reset(); draw(width); R.scheduleHeight();
+      count(); headline();
     }
-    var menus = [["sector", "Settore", sectors()], ["trend", "Andamento", [["", "Tutte"], ["up", "Solo in crescita"], ["down", "Solo in calo"]]]];
+    function apply() { filter(); reset(); draw(width); }
+    var menus = [["sector", "Scegli il settore che ti interessa", sectors()], ["trend", "Andamento", [["", "Tutte"], ["up", "Solo in crescita"], ["down", "Solo in calo"]]]];
     menus.forEach(function (m) {
-      var l = d3.select("#menu").append("label"); l.append("span").text(m[1]);
+      var l = d3.select("#menu").append("label").classed("main", m[0] === "sector"); l.append("span").text(m[1]);
       var sel = l.append("select").attr("id", "f-" + m[0]).on("change", function () { pick[m[0]] = this.value; apply(); });
       options(sel, m[2]);
+      sel.property("value", pick[m[0]]);
     });
     d3.selectAll(".seg button").on("click", function () {
       pick.area = this.getAttribute("data-a");
       d3.selectAll(".seg button").attr("aria-pressed", function () { return this.getAttribute("data-a") === pick.area; });
       all = inArea(pick.area);
       options(d3.select("#f-sector"), sectors()); d3.select("#f-sector").property("value", pick.sector);
-      headline(); key(); apply();
+      key(); apply();
     });
     function key() {
       var keys = all.some(function (d) { return d.chg == null; }) ? CL.concat([NEW]) : CL;
       d3.select("#key").selectAll("span").data(keys).join("span").html(function (c) { return '<i class="sw" style="background:' + c.fill + '"></i>' + c.label; });
     }
     key();
+    filter();
 
     var tip = R.tooltip(host);
     function reset() { tip.hide(); d3.select(host).selectAll(".tile").classed("is-dimmed", false); }
@@ -106,7 +113,7 @@
 
     function draw(W) {
       width = W;
-      var H = R.fill(host, R.isNarrow(W) ? 1150 : 1300, 500);
+      var H = R.fill(host, R.isNarrow(W) ? 520 : 600, 300);
       var root = d3.hierarchy({ children: Array.from(d3.group(data, function (d) { return d.sector; }), function (g) { return { name: g[0], children: g[1] }; }) })
         .sum(function (d) { return d.v || 0; }).sort(function (a, b) { return b.value - a.value; });
       d3.treemap().tile(d3.treemapSquarify).size([W, H]).paddingOuter(function (n) { return n.depth === 1 ? 2 : 0; }).paddingInner(2)
