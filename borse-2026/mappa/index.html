@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nvidia perde il 26%, Apple passa in testa – Radar QN</title>
+<title>La mappa delle società in Borsa – Radar QN</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
@@ -26,7 +26,7 @@
 <body>
 <main class="radar">
   <header>
-    <h1 class="r-title" id="title">Nvidia perde il 26%, Apple passa in testa</h1>
+    <h1 class="r-title" id="title">La mappa delle società in Borsa</h1>
     <p class="r-sub"><span id="who">Le 100 società che valgono di più al mondo</span>. Area: valore in Borsa. Colore: variazione dal 2 gennaio, in dollari</p>
   </header>
   <div class="seg" role="group" aria-label="Area"><button type="button" data-a="Mondo" aria-pressed="true">Mondo</button><button type="button" data-a="Italia" aria-pressed="false">Italia</button><button type="button" data-a="Europa" aria-pressed="false">Europa</button></div>
@@ -57,13 +57,8 @@
     var inArea = function (a) { return every.filter(function (d) { return d.area === a; }).sort(function (x, y) { return y.v - x.v; }).slice(0, 100); };
     var all = inArea("Mondo"); data = all;
     var WHO = { Mondo: "al mondo", Italia: "in Italia", Europa: "in Europa" };
-    // con un settore scelto il titolo conta chi sale e chi scende; con tutti, la notizia dell'area
     function headline() {
       var mine = all.filter(function (d) { return !pick.sector || d.sector === pick.sector; });
-      var su = mine.filter(function (d) { return d.chg > 0; }).length, giu = mine.filter(function (d) { return d.chg < 0; }).length;
-      d3.select("#title").text(pick.sector ? pick.sector + ": " + su + " in crescita, " + giu + " in calo" :
-        { Mondo: "Nvidia perde il 26%, Apple passa in testa", Italia: "Saipem quasi raddoppia, Moncler giù del 40%",
-          Europa: "Giù il lusso: Hermès −48%, LVMH −47%" }[pick.area]);
       d3.select("#who").text(pick.sector ? mine.length + " delle prime 100 " + { Mondo: "al mondo", Italia: "italiane", Europa: "europee" }[pick.area] :
         "Le 100 società che valgono di più " + WHO[pick.area]);
     }
