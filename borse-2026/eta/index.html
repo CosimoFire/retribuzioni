@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quanto sono vecchie le aziende – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+.seg { display:flex; flex-wrap:wrap; gap:6px; margin-top:22px; }
+.seg button { font:600 13px var(--sans); padding:7px 12px; border:1px solid var(--rule); border-radius:2px; background:transparent; color:var(--ink-2); cursor:pointer; }
+.seg button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:var(--bg); }
+.in-label { pointer-events:none; font-weight:600; fill:#fff; }
+.row-label { font-size:13px; font-weight:600; fill:var(--ink); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">Quanto sono vecchie le aziende</h1>
+    <p class="r-sub">Anno di nascita delle prime 50 società italiane, europee e americane per valore. L'area di ogni cerchio è proporzionale al valore in Borsa, con la stessa scala per i tre gruppi</p>
+  </header>
+  <div class="seg" role="group" aria-label="Quale anno"><button type="button" data-k="now" aria-pressed="true">Società di oggi</button><button type="button" data-k="old" aria-pressed="false">Origine più antica</button></div>
+  
+  <figure class="r-chart" id="chart"></figure>
+  
+  <p class="r-note" id="note"></p>
+  <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com (capitalizzazioni del 24 dicembre 2026); anni di origine verificati su Wikipedia</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function () {
+var R = Radar, fmt = R.fmt, host = document.getElementById("chart");
+var tip = R.tooltip(host);
+function reset() { tip.hide(); d3.select(host).selectAll(".cell").classed("is-dimmed", false); }
+R.dismissOutside(host, reset);
+function hover(sel, html, xy) {
+  function show(e, d) { sel.classed("is-dimmed", function (o) { return o !== d; }); var p = xy(d, e); tip.show(html(d), p[0], p[1]); }
+  sel.style("cursor", "pointer").on("pointerenter", show).on("pointerdown", show).on("pointerleave", function (e) { if (e.pointerType === "mouse") reset(); });
+}
+function svgBase(W, H, label) {
+  d3.select(host).select("svg").remove();
+  return d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img").attr("aria-label", label);
+}
+
+R.loadCSV("../data/eta.csv").then(function (rows) {
+  var data = rows.map(function (r) { return { name: r["Società"], c: r["Area"], v: R.num(r["Capitalizzazione (mld $)"]), old: +r["Anno di origine"], now: +r["Anno società attuale"], y: +r["Anno società attuale"] }; }).sort(function (a, b) { return b.v - a.v; });
+  var by = function (c) { return data.filter(function (d) { return d.c === c; }); };
+  var med = function (c) { return Math.round(d3.median(by(c), function (d) { return 2026 - d.y; })); };
+  var mi, me, mu, mode = "now", width = 0;
+  function headline() {
+    data.forEach(function (d) { d.y = d[mode]; });
+    mi = med("Italia"); me = med("Europa"); mu = med("Usa");
+    var recent = function (c) { return by(c).filter(function (d) { return d.y >= 1990; }).length; };
+    d3.select("#note").text("Nate dal 1990 in poi, su 50: " + recent("Italia") + " italiane, " + recent("Europa") + " europee e " + recent("Usa") + " americane. " +
+      (mode === "now" ? "L'anno è quello in cui è nata la società di oggi: per chi deriva da una fusione alla pari o da una scissione vale quella data, le acquisizioni non contano."
+        : "L'anno è quello del più antico predecessore diretto.") + " L'Europa comprende anche Italia, Regno Unito e Svizzera. I cerchi più piccoli sono leggermente ingranditi per restare visibili");
+  }
+  headline();
+  d3.selectAll(".seg button").on("click", function () {
+    mode = this.getAttribute("data-k");
+    d3.selectAll(".seg button").attr("aria-pressed", function () { return this.getAttribute("data-k") === mode; });
+    reset(); headline(); draw(width, "static"); R.scheduleHeight();
+  });
+  function draw(W, phase) {
+    width = W;
+    var narrow = R.isNarrow(W), old = narrow ? 40 : 66;
+    var span = W - 8 - old;
+    // asse compresso nell'Ottocento e allargato dal 1950, dove si concentrano le società
+    var x0 = d3.scaleLinear().domain([1780, 1900, 1950, 2028]).range([old, old + span * 0.17, old + span * 0.34, W - 8]);
+    var x = function (y) { return y >= 1780 ? x0(y) : (y < 1500 ? old * 0.25 : old * 0.55); };
+    var rs = d3.scaleSqrt().domain([0, data[0].v]).range([0, narrow ? 15 : 32]);
+    var rad = function (v) { return Math.max(narrow ? 3.6 : 5.5, rs(v)); };
+    var y = 22, nodes = [], heads = [];
+    [["Italia", "var(--blue)"], ["Europa", "var(--blue-3)"], ["Usa", "var(--grey)"]].forEach(function (g) {
+      var placed = [];
+      by(g[0]).forEach(function (d) {
+        var cx = x(d.y), r = rad(d.v), cand = [0];
+        placed.forEach(function (p) { var dx = cx - p.x, s = r + p.r + 1.1; if (Math.abs(dx) < s) { var dy = Math.sqrt(s * s - dx * dx); cand.push(p.y - dy, p.y + dy); } });
+        cand.sort(function (a, b) { return Math.abs(a) - Math.abs(b); });
+        var yy = cand.find(function (c) { return placed.every(function (p) { var a = cx - p.x, b = c - p.y, s = r + p.r + 1; return a * a + b * b >= s * s; }); });
+        placed.push({ d: d, x: cx, y: yy, r: r, col: g[1] });
+      });
+      var lo = d3.min(placed, function (n) { return n.y - n.r; }), hi = d3.max(placed, function (n) { return n.y + n.r; });
+      heads.push({ t: g[0] === "Usa" ? "Stati Uniti" : g[0], y: y });
+      y += 16;
+      placed.forEach(function (n) { n.cy = y + n.y - lo; nodes.push(n); });
+      y += hi - lo + 34;
+    });
+    var bottom = y - 12;
+    var svg = svgBase(W, bottom + 24, "Anno di origine di 50 società italiane, europee e americane. Età mediana: " + mi + " anni in Italia, " + me + " in Europa, " + mu + " negli Stati Uniti");
+    var ticks = narrow ? [1800, 1900, 1950, 2000] : [1800, 1850, 1900, 1950, 1975, 2000, 2025];
+    var grid = svg.append("g").attr("class", "grid");
+    grid.selectAll("line").data(ticks).join("line").attr("x1", x0).attr("x2", x0).attr("y1", 30).attr("y2", bottom);
+    grid.append("line").attr("x1", old - 4).attr("x2", old - 4).attr("y1", 30).attr("y2", bottom).style("stroke-dasharray", "3 3");
+    svg.append("g").selectAll("text").data(ticks).join("text").attr("class", "tick-label").attr("text-anchor", "middle").attr("x", x0).attr("y", bottom + 17).text(String);
+    svg.append("text").attr("class", "tick-label").attr("x", 0).attr("y", bottom + 17).text("prima");
+    svg.append("g").selectAll("text").data(heads).join("text").attr("class", "row-label").attr("x", 0).attr("y", function (d) { return d.y; }).text(function (d) { return d.t; });
+    var c = svg.append("g").selectAll("circle").data(nodes).join("circle").attr("class", "cell mark")
+      .attr("cx", function (n) { return n.x; }).attr("cy", function (n) { return n.cy; }).style("fill", function (n) { return n.col; });
+    R.enter(c, phase, function (s) { s.attr("r", 0); }, function (s) { s.attr("r", function (n) { return n.r; }); });
+    hover(c, function (n) { return R.tipHTML({ title: n.d.name, value: n.d.y, rows: [["Società di oggi", String(n.d.now)], ["Origine più antica", String(n.d.old)], ["Valore oggi", fmt(n.d.v, 0) + " mld $"]] }); }, function (n) { return [n.x, n.cy]; });
+    svg.append("g").selectAll("text").data(nodes).join("text").attr("class", "in-label").attr("text-anchor", "middle")
+      .attr("x", function (n) { return n.x; }).attr("y", function (n) { return n.cy + 4; })
+      .each(function (n) { var s = n.d.name.replace(" (Google)", ""), f = Math.min(12, (2 * n.r - 4) / (s.length * 0.6)); if (f >= 8.5) d3.select(this).style("font-size", f + "px").text(s); });
+  }
+  R.responsive(host, draw);
+}).catch(function (e) { R.fail(host, e); });
+
+})();
+</script>
+</body>
+</html>

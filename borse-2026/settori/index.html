@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In quali settori lavorano le grandi aziende – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+.seg { display:flex; flex-wrap:wrap; gap:6px; margin-top:18px; }
+.seg button { font:600 13px var(--sans); padding:7px 16px; border:1px solid var(--rule); border-radius:2px; background:transparent; color:var(--ink-2); cursor:pointer; }
+.seg button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:var(--bg); }
+.in-label { pointer-events:none; font-weight:600; fill:#fff; }
+.sec { font-size:13px; font-weight:600; fill:var(--ink); }
+.sec-sub { font-size:12px; fill:var(--ink-2); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">In quali settori lavorano le grandi aziende</h1>
+    <p class="r-sub">Le prime 150 società per valore in Borsa, raggruppate per settore. L'area di ogni cerchio è proporzionale alla capitalizzazione</p>
+  </header>
+  <div class="seg" role="group" aria-label="Area"><button type="button" data-a="Italia" aria-pressed="true">Italia</button><button type="button" data-a="Europa" aria-pressed="false">Europa</button><button type="button" data-a="Mondo" aria-pressed="false">Mondo</button></div>
+  <figure class="r-chart" id="chart" style="margin-top:20px"></figure>
+  <p class="r-note">La percentuale è il peso del settore sul valore totale delle 150 società. I cerchi si confrontano dentro la stessa area, non tra un'area e l'altra; i più piccoli sono leggermente ingranditi per restare visibili. L'Europa comprende l'Italia, il Regno Unito e la Svizzera. Settori raggruppati da Radar a partire dalle categorie della fonte</p>
+  <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com, capitalizzazioni del 24 dicembre 2026</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, host = document.getElementById("chart");
+  var tip = R.tooltip(host);
+  function reset() { tip.hide(); d3.select(host).selectAll(".cell").classed("is-dimmed", false); }
+  R.dismissOutside(host, reset);
+
+  R.loadCSV("../data/settori.csv").then(function (rows) {
+    var data = rows.map(function (r) { return { name: r["Società"], s: r["Settore"], v: R.num(r["Capitalizzazione (mld $)"]), area: r["Area"] }; });
+    var area = "Italia", width = 0;
+
+    function draw(W, phase) {
+      width = W;
+      var narrow = R.isNarrow(W), mine = data.filter(function (d) { return d.area === area; });
+      var total = d3.sum(mine, function (d) { return d.v; });
+      var groups = Array.from(d3.group(mine, function (d) { return d.s; }), function (g) {
+        var list = g[1].slice().sort(function (a, b) { return b.v - a.v; });
+        return { s: g[0], list: list, v: d3.sum(list, function (d) { return d.v; }) };
+      }).sort(function (a, b) { return b.v - a.v; });
+
+      // stessa scala per tutti i settori dell'area: il gruppo più grande occupa circa metà della larghezza
+      var pack = function (g, k) {
+        var c = g.list.map(function (d) { return { d: d, r: Math.max(narrow ? 2.6 : 3.4, k * Math.sqrt(d.v)) + 0.8 }; });
+        d3.packSiblings(c);
+        var e = d3.packEnclose(c);
+        c.forEach(function (n) { n.x -= e.x; n.y -= e.y; });
+        return { c: c, R: e.r };
+      };
+      var want = narrow ? W * 0.235 : W * 0.25, k = want / pack(groups[0], 1).R;
+      for (var i = 0; i < 4; i++) k *= want / pack(groups[0], k).R;
+      var minW = narrow ? (W - 10) / 2 : 138, gap = 10;
+      var lines = [], line = [], used = 0;
+      groups.forEach(function (g) {
+        var p = pack(g, k);
+        g.c = p.c; g.R = p.R; g.w = Math.max(2 * p.R, minW);
+        if (line.length && used + g.w > W) { lines.push(line); line = []; used = 0; }
+        line.push(g); used += g.w + gap;
+      });
+      lines.push(line);
+      var y = 0, nodes = [];
+      lines.forEach(function (l) {
+        var h = 2 * d3.max(l, function (g) { return g.R; }), x = (W - d3.sum(l, function (g) { return g.w; }) - gap * (l.length - 1)) / 2;
+        l.forEach(function (g) {
+          g.x = x + g.w / 2; g.y = y;
+          g.c.forEach(function (n) { n.cx = g.x + n.x; n.cy = y + 42 + h / 2 + n.y; n.top = g === groups[0]; nodes.push(n); });
+          x += g.w + gap;
+        });
+        y += h + 66;
+      });
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", y - 16).attr("role", "img")
+        .attr("aria-label", "Settori delle prime 150 società, " + area + ": " + groups.slice(0, 3).map(function (g) { return g.s + " " + fmt(g.v / total * 100, 0) + "%"; }).join(", "));
+      var h = svg.selectAll("g.h").data(groups).join("g").attr("class", "h").attr("transform", function (g) { return "translate(" + g.x + "," + g.y + ")"; });
+      h.append("text").attr("class", "sec").attr("text-anchor", "middle").attr("y", 14).text(function (g) { return g.s; });
+      h.append("text").attr("class", "sec-sub").attr("text-anchor", "middle").attr("y", 30)
+        .text(function (g) { return fmt(g.v / total * 100, 0) + "% · " + g.list.length + " società"; });
+
+      var c = svg.append("g").selectAll("circle").data(nodes).join("circle").attr("class", "cell mark")
+        .attr("cx", function (n) { return n.cx; }).attr("cy", function (n) { return n.cy; })
+        .style("fill", function (n) { return n.top ? "var(--blue)" : "var(--grey)"; }).style("cursor", "pointer");
+      R.enter(c, phase, function (s) { s.attr("r", 0); }, function (s) { s.attr("r", function (n) { return n.r - 0.8; }); });
+      function show(e, n) {
+        c.classed("is-dimmed", function (o) { return o !== n; });
+        tip.show(R.tipHTML({ title: n.d.name, value: fmt(n.d.v, n.d.v < 10 ? 1 : 0) + " mld $",
+          rows: [["Peso sulle 150", fmt(n.d.v / total * 100, 1) + "%"]], note: n.d.s }), n.cx, n.cy);
+      }
+      c.on("pointerenter", show).on("pointerdown", show).on("pointerleave", function (e) { if (e.pointerType === "mouse") reset(); });
+      svg.append("g").selectAll("text").data(nodes).join("text").attr("class", "in-label").attr("text-anchor", "middle")
+        .attr("x", function (n) { return n.cx; }).attr("y", function (n) { return n.cy + 4; })
+        .each(function (n) { var s = n.d.name, f = Math.min(13, (2 * n.r - 7) / (s.length * 0.6)); if (f >= 9) d3.select(this).style("font-size", f + "px").text(s); });
+    }
+    R.responsive(host, draw);
+    d3.selectAll(".seg button").on("click", function () {
+      area = this.getAttribute("data-a");
+      d3.selectAll(".seg button").attr("aria-pressed", function () { return this.getAttribute("data-a") === area; });
+      reset(); draw(width, "static"); R.scheduleHeight();
+    });
+  }).catch(function (e) { R.fail(host, e); });
+})();
+</script>
+</body>
+</html>

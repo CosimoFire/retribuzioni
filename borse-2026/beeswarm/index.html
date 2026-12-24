@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Com'è cambiata la capitalizzazione in un anno – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+.seg { display:inline-flex; margin-top:22px; border:1px solid var(--rule); border-radius:2px; }
+.seg button { font:600 13px var(--sans); padding:7px 14px; border:0; background:transparent; color:var(--ink-2); cursor:pointer; }
+.seg button[aria-pressed="true"] { background:var(--ink); color:var(--bg); }
+.r-chart { margin-top:18px; }
+.menu { display:flex; flex-wrap:wrap; gap:8px 12px; margin-top:18px; }
+.menu label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--ink-2); flex:1 1 150px; max-width:230px; }
+.menu select { font:600 13px var(--sans); color:var(--ink); background:var(--tip-bg); border:1px solid var(--rule); border-radius:2px; padding:7px 8px; width:100%; }
+.bub-label { pointer-events:none; font-weight:600; fill:#fff; }
+.row-label { font-size:13px; font-weight:600; fill:var(--ink); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">Com'è cambiata la capitalizzazione in un anno</h1>
+    <p class="r-sub">Variazione della capitalizzazione tra il 1° gennaio e il 24 dicembre 2026, calcolata in dollari. L'area di ogni cerchio è proporzionale al valore di oggi</p>
+  </header>
+
+  <div class="menu">
+    <label><span>Settore</span><select id="f-sector"><option value="">Tutti i settori</option></select></label>
+    <label><span>Andamento</span><select id="f-trend"><option value="">Tutte</option><option value="up">Solo in crescita</option><option value="down">Solo in calo</option></select></label>
+  </div>
+
+
+  <div class="seg" role="group" aria-label="Vista del grafico">
+    <button type="button" data-view="all" aria-pressed="true">Tutte insieme</button>
+    <button type="button" data-view="sector" aria-pressed="false">Per settore</button>
+  </div>
+
+  <p class="r-note" id="none" style="display:none">Nessuna società con questi filtri.</p>
+  <figure class="r-chart" id="swarm"></figure>
+  <div class="r-key"><span><i class="sw" style="background:var(--blue)"></i>In crescita</span><span><i class="sw" style="background:var(--red)"></i>In calo</span><span><i class="sw" style="background:var(--grey)"></i>Invariata</span></div>
+  <p class="r-note" id="note"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: CompaniesMarketCap.com, dati del 24 dicembre 2026</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var ORDER = ["Banche e finanza", "Utility", "Industria", "Consumi", "Energia", "Altri settori"];
+  var sign = function (v) { return (v > 0 ? "+" : "") + fmt(v, 1) + "%"; };
+  var color = function (d) { return d.chg > 0 ? "var(--blue)" : d.chg < 0 ? "var(--red)" : "var(--grey)"; };
+
+  R.loadCSV("../data/italia-capitalizzazioni.csv").then(function (rows) {
+    var data = rows.map(function (r) {
+      return { name: r["Società"], sector: r["Settore"], group: r["Gruppo"],
+        old: R.num(r["Fine 2025 (mld $)"]), now: R.num(r["Oggi (mld $)"]), chg: R.num(r["Variazione %"]) };
+    }).sort(function (a, b) { return b.now - a.now; });
+
+    var up = data.filter(function (d) { return d.chg > 0; }).length;
+    var tOld = d3.sum(data, function (d) { return d.old; }), tNow = d3.sum(data, function (d) { return d.now; });
+    var growth = (tNow / tOld - 1) * 100;
+    var best = d3.greatest(data, function (d) { return d.chg; }), worst = d3.least(data, function (d) { return d.chg; });
+
+    d3.select("#note").text("Sono considerate le prime 100 società italiane per capitalizzazione attuale secondo la classificazione della fonte. Bending Spoons e Gens Aurea, quotate nel 2026, sono escluse perché manca il confronto. Stellantis, STMicroelectronics, Tenaris, Exor e Cnh sono attribuite dalla fonte ad altri Paesi. La variazione risente di operazioni sul capitale e del cambio: l'euro ha perso circa il 9% sul dollaro, e in euro le variazioni sono più alte (per il totale circa +15% invece di +4%)");
+    var host = document.getElementById("swarm");
+    var tip = R.tooltip(host), view = "all", width = 0;
+    function reset() { tip.hide(); d3.select(host).selectAll("circle.mark").classed("is-dimmed", false); }
+    R.dismissOutside(host, reset);
+
+    // x esatta: ogni cerchio cerca la posizione verticale libera più vicina al centro
+    function swarm(items, x, r) {
+      var placed = [];
+      items.forEach(function (d) {
+        var cx = x(d.chg), cr = r(d.now), cand = [0];
+        placed.forEach(function (p) {
+          var dx = cx - p.x, s = cr + p.r + 1.2;
+          if (Math.abs(dx) < s) { var dy = Math.sqrt(s * s - dx * dx); cand.push(p.y - dy, p.y + dy); }
+        });
+        cand.sort(function (a, b) { return Math.abs(a) - Math.abs(b); });
+        var y = cand.find(function (c) {
+          return placed.every(function (p) { var a = cx - p.x, b = c - p.y, s = cr + p.r + 1.1; return a * a + b * b >= s * s; });
+        });
+        placed.push({ d: d, x: cx, y: y, r: cr });
+      });
+      return placed;
+    }
+
+    function draw(W, phase) {
+      width = W;
+      var narrow = R.isNarrow(W);
+      var m = { left: narrow ? 14 : 30, right: narrow ? 16 : 30 };
+      var x = d3.scaleLinear().domain([-75, 105]).range([m.left, W - m.right]);
+      var r = d3.scaleSqrt().domain([0, data[0].now]).range([0, narrow ? 30 : 46]);
+      var sec = d3.select("#f-sector").property("value"), tr = d3.select("#f-trend").property("value");
+      var shown = data.filter(function (d) { return (!sec || d.sector === sec) && (!tr || (tr === "up" ? d.chg > 0 : d.chg < 0)); });
+      var groups = view === "all" ? [{ name: null, items: shown }] :
+        ORDER.map(function (n) { return { name: n, items: shown.filter(function (d) { return d.group === n; }) }; });
+      groups = groups.filter(function (g) { return g.items.length; });
+      d3.select("#none").style("display", shown.length ? "none" : null);
+
+      var top = 34, y = top, nodes = [];
+      groups.forEach(function (g) {
+        var p = swarm(g.items, x, r);
+        var lo = d3.min(p, function (n) { return n.y - n.r; }), hi = d3.max(p, function (n) { return n.y + n.r; });
+        var head = g.name ? 26 : (narrow ? 40 : 46);
+        g.y = y; y += head;
+        p.forEach(function (n) { n.cy = y + n.y - lo; nodes.push(n); });
+        y += hi - lo + (g.name ? 10 : (narrow ? 34 : 38));
+      });
+      var bottom = y, H = bottom + 26;
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Variazione nel 2026 di " + data.length + " società italiane: " + up + " in crescita. Il rialzo maggiore è di " + best.name + " (" + sign(best.chg) + "), il calo maggiore di " + worst.name + " (" + sign(worst.chg) + ")");
+
+      var ticks = narrow ? [-60, -30, 0, 30, 60, 90] : [-60, -40, -20, 0, 20, 40, 60, 80, 100];
+      var grid = svg.append("g").attr("class", "grid");
+      grid.selectAll("line").data(ticks).join("line")
+        .attr("x1", x).attr("x2", x).attr("y1", top - 6).attr("y2", bottom);
+      grid.selectAll("line").filter(function (d) { return d === 0; }).attr("class", "baseline");
+      svg.append("g").selectAll("text").data(ticks).join("text").attr("class", "tick-label").attr("text-anchor", "middle")
+        .attr("x", x).attr("y", bottom + 18).text(function (d) { return (d > 0 ? "+" : "") + fmt(d, 0) + "%"; });
+      svg.append("text").attr("class", "tick-label").attr("x", x(0) - 8).attr("y", 14).attr("text-anchor", "end").text("← In calo");
+      svg.append("text").attr("class", "tick-label").attr("x", x(0) + 8).attr("y", 14).text("In crescita →");
+      svg.append("g").selectAll("text").data(groups.filter(function (g) { return g.name; })).join("text")
+        .attr("class", "row-label").attr("x", 0).attr("y", function (g) { return g.y + 14; })
+        .style("paint-order", "stroke").style("stroke", "var(--bg)").style("stroke-width", "4px")
+        .text(function (g) { return g.name; });
+
+      var c = svg.append("g").selectAll("circle").data(nodes).join("circle").attr("class", "mark")
+        .attr("cx", function (n) { return n.x; }).attr("cy", function (n) { return n.cy; })
+        .style("fill", function (n) { return color(n.d); });
+      R.enter(c, phase, function (s) { s.attr("r", 0); }, function (s) { s.attr("r", function (n) { return n.r; }); });
+
+      function show(e, n) {
+        c.classed("is-dimmed", function (o) { return o !== n; });
+        tip.show(R.tipHTML({ title: n.d.name, value: sign(n.d.chg),
+          rows: [["Oggi", fmt(n.d.now, 1) + " mld $"], ["Fine 2025", fmt(n.d.old, 1) + " mld $"]], note: n.d.sector }), n.x, n.cy);
+      }
+      c.style("cursor", "pointer").on("pointerenter", show).on("pointerdown", show).on("pointerleave", function (e) { if (e.pointerType === "mouse") reset(); });
+
+      // nomi dentro i cerchi abbastanza grandi
+      svg.append("g").selectAll("text").data(nodes).join("text").attr("class", "bub-label mark").attr("text-anchor", "middle")
+        .attr("x", function (n) { return n.x; }).attr("y", function (n) { return n.cy + 3.5; })
+        .each(function (n) {
+          var t = d3.select(this), words = n.d.name.split(" "), lines = [n.d.name];
+          if (words.length === 2) lines = words;
+          var longest = d3.max(lines, function (l) { return l.length; });
+          var fs = Math.min(13, (2 * n.r - 6) / (longest * 0.6));
+          if (fs < 9 && lines.length === 1) return;
+          if (fs < 9) return;
+          t.style("font-size", fs + "px");
+          lines.forEach(function (l, i) {
+            t.append("tspan").attr("x", n.x).attr("dy", i === 0 ? -(lines.length - 1) * fs * 0.55 : fs * 1.1).text(l);
+          });
+        });
+
+      // due annotazioni: il rialzo e il calo più forti
+      if (view === "all" && !sec && !tr) {
+        var an = svg.append("g").attr("class", "anno");
+        [[best, "end", "rialzo più forte"], [worst, "start", "calo più forte"]].forEach(function (a) {
+          var n = nodes.find(function (o) { return o.d === a[0]; });
+          var ty = top + 14;
+          an.append("line").attr("x1", n.x).attr("x2", n.x).attr("y1", ty + 24).attr("y2", n.cy - n.r - 3);
+          var t = an.append("text").attr("text-anchor", a[1]).attr("x", n.x + (a[1] === "end" ? 4 : -4)).attr("y", ty);
+          t.append("tspan").attr("class", "em").text(a[0].name + " " + (a[0].chg > 0 ? "+" : "") + fmt(a[0].chg, 0) + "%");
+          t.append("tspan").attr("x", n.x + (a[1] === "end" ? 4 : -4)).attr("dy", 16).text(a[2]);
+        });
+      }
+    }
+
+    d3.select("#f-sector").selectAll("option.s").data(Array.from(new Set(data.map(function (d) { return d.sector; }))).sort(function (a, b) { return a.localeCompare(b, "it"); }))
+      .join("option").attr("class", "s").attr("value", String).text(String);
+    d3.selectAll(".menu select").on("change", function () { reset(); draw(width, "static"); R.scheduleHeight(); });
+    R.responsive(host, draw);
+    d3.selectAll(".seg button").on("click", function () {
+      view = this.getAttribute("data-view");
+      d3.selectAll(".seg button").attr("aria-pressed", function () { return this.getAttribute("data-view") === view; });
+      reset(); draw(width, "static"); R.scheduleHeight();
+    });
+  }).catch(function (e) { R.fail(document.getElementById("swarm"), e); });
+})();
+</script>
+</body>
+</html>

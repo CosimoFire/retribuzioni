@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Com'è cambiata la classifica – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+.menu { display:flex; flex-wrap:wrap; gap:8px 12px; margin-top:20px; align-items:flex-end; }
+.seg button { font:600 13px var(--sans); padding:7px 16px; border:1px solid var(--rule); background:transparent; color:var(--ink-2); cursor:pointer; }
+.seg button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:var(--bg); }
+.menu label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--ink-2); flex:1 1 160px; max-width:240px; }
+.menu select { font:600 13px var(--sans); color:var(--ink); background:var(--tip-bg); border:1px solid var(--rule); border-radius:2px; padding:7px 8px; width:100%; }
+.end { font-size:12px; font-weight:600; fill:var(--ink); } .end-sub { font-size:11px; fill:var(--ink-2); }
+table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; margin-top:8px; }
+th { font-size:12px; font-weight:500; color:var(--ink-2); text-align:right; padding:6px 4px; border-bottom:1px solid var(--ink); }
+td { padding:7px 4px; border-bottom:1px solid var(--rule); text-align:right; vertical-align:top; }
+th.l, td.l { text-align:left; } td small { display:block; color:var(--ink-2); font-size:11px; }
+.up { color:var(--blue); font-weight:600; } .down { color:var(--red); font-weight:600; }
+.more { font:600 13px var(--sans); margin-top:12px; padding:8px 14px; border:1px solid var(--rule); background:transparent; color:var(--ink); cursor:pointer; }
+@media (max-width:519px) { .wide { display:none; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">Com'è cambiata la classifica</h1>
+    <p class="r-sub">Capitalizzazione al 31 dicembre dal 2022 al 2025 (l'ultimo vale come 1° gennaio 2026) e al 24 dicembre 2026, in dollari</p>
+  </header>
+  <div class="menu">
+    <div class="seg" role="group" aria-label="Area"><button type="button" data-a="Italia" aria-pressed="true">Italia</button><button type="button" data-a="Europa" aria-pressed="false">Europa</button><button type="button" data-a="Mondo" aria-pressed="false">Mondo</button></div>
+    <label><span>Settore</span><select id="f-sector"></select></label>
+  </div>
+  <figure class="r-chart" id="bump"><p class="r-chart__head">Come cambiano le prime 10</p><p class="r-chart__sub">Posizione in classifica anno per anno. Il colore e la freccia dicono quanti posti ha guadagnato o perso dal 2022, o dalla quotazione. Accanto, il valore di oggi</p><div class="r-key" style="margin:0 0 10px"><span><i class="sw" style="background:var(--blue)"></i>Ha guadagnato posti</span><span><i class="sw" style="background:var(--red)"></i>Ha perso posti</span><span><i class="sw" style="background:var(--grey)"></i>Stesso posto o nuova</span></div></figure>
+  <p class="r-note">Le posizioni degli anni passati sono calcolate tra le società che oggi sono in cima alla classifica (70 in Italia e in Europa, 200 nel mondo): chi nel frattempo è uscito non compare. Il Paese è quello indicato dalla fonte, che colloca in Europa anche gruppi con sede legale in Irlanda o Regno Unito. Stellantis, STMicroelectronics e Tenaris sono attribuite ad altri Paesi e non compaiono nella classifica italiana. La variazione riguarda la capitalizzazione: risente anche di cambi, fusioni e aumenti di capitale. I valori sono in dollari e nel 2026 l'euro ha perso circa il 9% sul dollaro: calcolate in euro le variazioni sono più alte (per le grandi italiane circa +15% invece di +5%)</p>
+  <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com, dati del 24 dicembre 2026</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, host = document.getElementById("bump");
+  var KEYS = ["2022", "2023", "2024", "2025", "Oggi"];
+  var sign = function (v) { return (v > 0 ? "+" : "") + fmt(v, 0) + "%"; };
+  var cls = function (v) { return v > 0 ? "up" : v < 0 ? "down" : ""; };
+  var chg = function (a, b) { return a && b ? (b / a - 1) * 100 : null; };
+  var tip = R.tooltip(host);
+  function reset() { tip.hide(); d3.select(host).selectAll(".mark").classed("is-dimmed", false); }
+  R.dismissOutside(host, reset);
+
+  R.loadCSV("../data/classifiche.csv").then(function (rows) {
+    var all = rows.map(function (r) { return { area: r["Area"], name: r["Società"], country: r["Paese"], sector: r["Settore"], v: KEYS.map(function (k) { return R.num(r[k]); }) }; });
+    var area = "Italia", sector = "", width = 0, pool = [];
+
+    function compute() {
+      pool = all.filter(function (d) { return d.area === area && (!sector || d.sector === sector); });
+      KEYS.forEach(function (k, i) {
+        pool.forEach(function (d) { d.r = d.r || []; d.r[i] = null; });
+        pool.filter(function (d) { return d.v[i] != null; }).sort(function (a, b) { return b.v[i] - a.v[i]; }).forEach(function (d, j) { d.r[i] = j + 1; });
+      });
+      pool.sort(function (a, b) { return a.r[4] - b.r[4]; });
+    }
+    function menu() {
+      var list = Array.from(new Set(all.filter(function (d) { return d.area === area; }).map(function (d) { return d.sector; }))).sort(function (a, b) { return a.localeCompare(b, "it"); });
+      if (list.indexOf(sector) < 0) sector = "";
+      d3.select("#f-sector").selectAll("option").data([""].concat(list)).join("option").attr("value", String).text(function (d) { return d || "Tutti i settori"; });
+      d3.select("#f-sector").property("value", sector);
+    }
+
+    function draw(W) {
+      width = W;
+      var narrow = R.isNarrow(W), top = pool.slice(0, 10), MAX = 15;
+      var m = { l: narrow ? 40 : 46, r: narrow ? 104 : 172, t: 24, b: 8 };
+      var deep = d3.max(top, function (d) { return d3.max(d.r, function (r) { return r || 0; }); });
+      var last = Math.min(Math.max(deep, top.length), MAX), out = deep > MAX;
+      var step = narrow ? 30 : 34, rows_ = last + (out ? 1.4 : 0), H = m.t + rows_ * step + m.b;
+      var x = d3.scalePoint().domain(d3.range(5)).range([m.l + 12, W - m.r]);
+      var y = function (r) { return m.t + (r > MAX ? MAX + 1.4 : r) * step - step / 2; };
+      // posti guadagnati dal primo anno disponibile; null se la società è appena arrivata in Borsa
+      var moved = function (d) { var i = d.r.findIndex(function (r) { return r != null; }); return i > 3 ? null : d.r[i] - d.r[4]; };
+      var color = function (d) { var k = moved(d); return k > 0 ? "var(--blue)" : k < 0 ? "var(--red)" : "var(--grey)"; };
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Posizioni dal 2022 a oggi delle prime 10 società: " + top.map(function (d) { return d.name; }).join(", "));
+      svg.append("g").selectAll("text").data(d3.range(1, last + 1)).join("text").attr("class", "tick-label").attr("x", 0).attr("y", function (r) { return y(r) + 4; }).text(String);
+      if (out) svg.append("text").attr("class", "tick-label").attr("x", 0).attr("y", y(MAX + 1) + 4).text("oltre 15");
+      svg.append("g").selectAll("text").data(KEYS).join("text").attr("class", "tick-label").attr("text-anchor", "middle")
+        .attr("x", function (k, i) { return x(i); }).attr("y", 12).text(function (k) { return k === "Oggi" ? "oggi" : narrow ? "’" + k.slice(2) : k; });
+
+      var g = svg.selectAll("g.mark").data(top).join("g").attr("class", "mark");
+      var line = d3.line().defined(function (p) { return p.r != null; }).x(function (p) { return x(p.i); }).y(function (p) { return y(p.r); }).curve(d3.curveBumpX);
+      var pts = function (d) { return d.r.map(function (r, i) { return { d: d, r: r, i: i }; }); };
+      g.append("path").attr("d", function (d) { return line(pts(d)); }).style("fill", "none").style("stroke", color).style("stroke-width", narrow ? 2 : 2.5);
+      g.selectAll("circle").data(function (d) { return pts(d).filter(function (p) { return p.r != null; }); }).join("circle")
+        .attr("cx", function (p) { return x(p.i); }).attr("cy", function (p) { return y(p.r); }).attr("r", narrow ? 3.5 : 4.5)
+        .style("fill", function (p) { return p.r > MAX ? "var(--bg)" : color(p.d); }).style("stroke", function (p) { return color(p.d); }).style("stroke-width", 1.5);
+      g.each(function (d) {
+        var el = d3.select(this), k = moved(d), nm = narrow && d.name.length > 15 ? d.name.slice(0, 14) + "…" : d.name;
+        el.append("text").attr("class", "end").attr("x", W - m.r + 10).attr("y", y(d.r[4]) - 1).style("font-size", narrow ? "11px" : null).text(nm);
+        var sub = el.append("text").attr("class", "end-sub").attr("x", W - m.r + 10).attr("y", y(d.r[4]) + 12);
+        sub.append("tspan").text(fmt(d.v[4], 0) + " mld · ");
+        sub.append("tspan").style("fill", color(d)).style("font-weight", 600)
+          .text(k == null ? "nuova" : k > 0 ? "▲ " + k : k < 0 ? "▼ " + -k : "=");
+      });
+      g.selectAll("circle.hit").data(function (d) { return pts(d).filter(function (p) { return p.r != null; }); }).join("circle").attr("class", "hit")
+        .attr("cx", function (p) { return x(p.i); }).attr("cy", function (p) { return y(p.r); }).attr("r", 14)
+        .on("pointerenter pointerdown", function (e, p) {
+          g.classed("is-dimmed", function (o) { return o !== p.d; });
+          var c = p.i ? chg(p.d.v[p.i - 1], p.d.v[p.i]) : null;
+          tip.show(R.tipHTML({ title: p.d.name + " · " + (KEYS[p.i] === "Oggi" ? "oggi" : KEYS[p.i]), value: p.r + "ª",
+            rows: [["Valore", fmt(p.d.v[p.i], 0) + " mld $"]].concat(c == null ? [] : [["Sull'anno prima", sign(c)]]) }), x(p.i), y(p.r));
+        }).on("pointerleave", function (e) { if (e.pointerType === "mouse") reset(); });
+    }
+
+    function update() { compute(); reset(); draw(width); R.scheduleHeight(); }
+
+    menu(); compute();
+    R.responsive(host, function (W) { draw(W); });
+    d3.selectAll(".seg button").on("click", function () {
+      area = this.getAttribute("data-a");
+      d3.selectAll(".seg button").attr("aria-pressed", function () { return this.getAttribute("data-a") === area; });
+      menu(); update();
+    });
+    d3.select("#f-sector").on("change", function () { sector = this.value; update(); });
+  }).catch(function (e) { R.fail(host, e); });
+})();
+</script>
+</body>
+</html>

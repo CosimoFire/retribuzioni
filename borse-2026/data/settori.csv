@@ -1,0 +1,451 @@
+Società;Settore;Capitalizzazione (mld $);Area
+Apple;Tecnologia;5012,88;Mondo
+Alphabet;Software e internet;3541,66;Mondo
+Microsoft;Software e internet;3445,23;Mondo
+Nvidia;Semiconduttori;3419,88;Mondo
+Amazon;Software e internet;2962,37;Mondo
+Anthropic;Software e internet;2137,33;Mondo
+SpaceX;Industria;2121,09;Mondo
+Broadcom;Semiconduttori;1909,48;Mondo
+Meta;Software e internet;1887,91;Mondo
+TSMC;Semiconduttori;1816,46;Mondo
+Saudi Aramco;Energia;1694,61;Mondo
+Tesla;Auto;1556,40;Mondo
+Berkshire;Banche e finanza;1248,43;Mondo
+Eli Lilly;Farmaci e salute;1200,87;Mondo
+Walmart;Consumi;983,75;Mondo
+Samsung;Semiconduttori;897,55;Mondo
+Micron;Semiconduttori;874,78;Mondo
+Visa;Banche e finanza;832,53;Mondo
+JPMorgan;Banche e finanza;828,07;Mondo
+AMD;Semiconduttori;809,53;Mondo
+Exxon Mobil;Energia;652,31;Mondo
+SK Hynix;Semiconduttori;623,28;Mondo
+J&J;Farmaci e salute;620,20;Mondo
+Mastercard;Banche e finanza;594,65;Mondo
+Cisco;Tecnologia;526,34;Mondo
+ASML;Semiconduttori;524,01;Mondo
+AbbVie;Farmaci e salute;516,69;Mondo
+Palantir;Software e internet;501,18;Mondo
+Costco;Consumi;465,80;Mondo
+CCB;Banche e finanza;454,41;Mondo
+Tencent;Software e internet;416,24;Mondo
+Palo Alto Networks;Software e internet;413,33;Mondo
+Chevron;Energia;409,51;Mondo
+P&G;Consumi;407,28;Mondo
+Coca-Cola;Consumi;404,51;Mondo
+CXMT;Semiconduttori;396,70;Mondo
+AgBank;Banche e finanza;394,65;Mondo
+Roche;Farmaci e salute;386,91;Mondo
+Oracle;Software e internet;375,92;Mondo
+General Electric;Industria;372,66;Mondo
+ICBC;Banche e finanza;364,20;Mondo
+Merck;Farmaci e salute;341,54;Mondo
+Bank of China;Banche e finanza;331,96;Mondo
+Home Depot;Consumi;331,94;Mondo
+Bank of America;Banche e finanza;326,86;Mondo
+UnitedHealth;Farmaci e salute;315,12;Mondo
+Intel;Semiconduttori;307,61;Mondo
+Arista Networks;Tecnologia;297,13;Mondo
+Novartis;Farmaci e salute;288,21;Mondo
+Philip Morris International;Consumi;286,20;Mondo
+Moutai;Consumi;285,81;Mondo
+RTX;Industria;284,91;Mondo
+AstraZeneca;Farmaci e salute;275,99;Mondo
+Shell;Energia;274,62;Mondo
+Texas Instruments;Semiconduttori;271,00;Mondo
+Caterpillar;Industria;270,10;Mondo
+IBM;Software e internet;269,89;Mondo
+CrowdStrike;Software e internet;269,21;Mondo
+Netflix;Telecom e media;268,88;Mondo
+Thermo Fisher Scientific;Farmaci e salute;268,43;Mondo
+HSBC;Banche e finanza;267,37;Mondo
+Morgan Stanley;Banche e finanza;263,92;Mondo
+L'Oréal;Consumi;260,57;Mondo
+Toyota;Auto;259,09;Mondo
+Nestlé;Consumi;259,04;Mondo
+Amgen;Farmaci e salute;258,21;Mondo
+Royal Bank Of Canada;Banche e finanza;252,24;Mondo
+Wells Fargo;Banche e finanza;239,13;Mondo
+Goldman Sachs;Banche e finanza;236,84;Mondo
+Applied Materials;Semiconduttori;235,93;Mondo
+SAP;Software e internet;235,43;Mondo
+Shopify;Software e internet;234,17;Mondo
+Linde;Materie prime;233,16;Mondo
+Walt Disney;Telecom e media;233,01;Mondo
+Dell;Tecnologia;231,19;Mondo
+PetroChina;Energia;228,47;Mondo
+Lam Research;Semiconduttori;225,29;Mondo
+China Mobile;Telecom e media;219,33;Mondo
+GE Vernova;Industria;216,74;Mondo
+Siemens;Industria;215,80;Mondo
+Mitsubishi UFJ Financial;Banche e finanza;213,94;Mondo
+Alibaba;Software e internet;213,64;Mondo
+Verizon;Telecom e media;212,78;Mondo
+American Express;Banche e finanza;205,41;Mondo
+Gilead Sciences;Farmaci e salute;202,30;Mondo
+McDonald;Consumi;202,15;Mondo
+Inditex;Consumi;199,26;Mondo
+Arm Holdings;Semiconduttori;198,02;Mondo
+LVMH;Consumi;196,19;Mondo
+Welltower;Immobiliare;194,38;Mondo
+Amphenol;Tecnologia;194,16;Mondo
+BHP Group;Materie prime;193,70;Mondo
+Allianz SE;Banche e finanza;192,89;Mondo
+Pepsico;Consumi;192,04;Mondo
+Abbott Laboratories;Farmaci e salute;186,44;Mondo
+Citigroup;Banche e finanza;185,92;Mondo
+TotalEnergies;Energia;184,67;Mondo
+International Holding Company;Banche e finanza;184,55;Mondo
+T-Mobile US;Telecom e media;183,14;Mondo
+KLA;Semiconduttori;182,08;Mondo
+Reliance Industries;Energia;179,14;Mondo
+Toronto Dominion Bank;Banche e finanza;178,62;Mondo
+Airbus;Industria;177,73;Mondo
+QUALCOMM;Semiconduttori;177,49;Mondo
+BlackRock;Banche e finanza;176,06;Mondo
+Commonwealth Bank;Banche e finanza;176,05;Mondo
+Nextera Energy;Utility;175,88;Mondo
+Analog Devices;Semiconduttori;175,67;Mondo
+Novo Nordisk;Farmaci e salute;174,60;Mondo
+CM Bank;Banche e finanza;173,74;Mondo
+Deere & Company (John Deere);Industria;172,59;Mondo
+Union Pacific Corporation;Industria;172,34;Mondo
+MediaTek;Semiconduttori;170,27;Mondo
+Iberdrola;Utility;169,99;Mondo
+Shenhua;Energia;168,21;Mondo
+Danaher;Farmaci e salute;167,60;Mondo
+AppLovin;Software e internet;167,34;Mondo
+Charles Schwab;Banche e finanza;165,01;Mondo
+AT&T;Telecom e media;164,61;Mondo
+Santander;Banche e finanza;164,44;Mondo
+Prosus;Banche e finanza;162,13;Mondo
+ConocoPhillips;Energia;161,73;Mondo
+Hitachi;Industria;160,69;Mondo
+SoftBank;Telecom e media;159,02;Mondo
+Rolls-Royce Holdings;Industria;156,54;Mondo
+Sony;Tecnologia;154,39;Mondo
+TJX Companies;Consumi;152,86;Mondo
+Intuitive Surgical;Farmaci e salute;152,09;Mondo
+Pfizer;Farmaci e salute;151,90;Mondo
+Fortinet;Software e internet;149,48;Mondo
+Deutsche Telekom;Telecom e media;149,48;Mondo
+Schneider Electric;Industria;148,48;Mondo
+AB InBev;Consumi;148,28;Mondo
+Ping An;Banche e finanza;147,17;Mondo
+Safran;Industria;147,03;Mondo
+ABB;Industria;146,56;Mondo
+Marvell Technology;Semiconduttori;146,05;Mondo
+China Life;Banche e finanza;145,26;Mondo
+HDFC Bank;Banche e finanza;144,46;Mondo
+Uniqlo;Consumi;144,15;Mondo
+Lockheed Martin;Industria;143,51;Mondo
+CATL;Industria;143,02;Mondo
+Cloudflare;Software e internet;142,56;Mondo
+Blackstone Group;Banche e finanza;141,97;Mondo
+Unilever;Consumi;141,58;Mondo
+Interactive Brokers;Software e internet;140,55;Mondo
+Recruit;Industria;139,65;Mondo
+Seagate Technology;Tecnologia;139,63;Mondo
+Sumitomo Mitsui Financial Group;Banche e finanza;139,34;Mondo
+Chubb;Banche e finanza;138,15;Mondo
+ASML;Semiconduttori;524,01;Europa
+Roche;Farmaci e salute;386,91;Europa
+Novartis;Farmaci e salute;288,21;Europa
+AstraZeneca;Farmaci e salute;275,99;Europa
+Shell;Energia;274,62;Europa
+HSBC;Banche e finanza;267,37;Europa
+L'Oréal;Consumi;260,57;Europa
+Nestlé;Consumi;259,04;Europa
+SAP;Software e internet;235,43;Europa
+Linde;Materie prime;233,16;Europa
+Siemens;Industria;215,80;Europa
+Inditex;Consumi;199,26;Europa
+Arm Holdings;Semiconduttori;198,02;Europa
+LVMH;Consumi;196,19;Europa
+Allianz SE;Banche e finanza;192,89;Europa
+TotalEnergies;Energia;184,67;Europa
+Airbus;Industria;177,73;Europa
+Novo Nordisk;Farmaci e salute;174,60;Europa
+Iberdrola;Utility;169,99;Europa
+Santander;Banche e finanza;164,44;Europa
+Prosus;Banche e finanza;162,13;Europa
+Rolls-Royce Holdings;Industria;156,54;Europa
+Deutsche Telekom;Telecom e media;149,48;Europa
+Schneider Electric;Industria;148,48;Europa
+AB InBev;Consumi;148,28;Europa
+Safran;Industria;147,03;Europa
+ABB;Industria;146,56;Europa
+Unilever;Consumi;141,58;Europa
+Seagate Technology;Tecnologia;139,63;Europa
+Chubb;Banche e finanza;138,15;Europa
+Hermès;Consumi;134,96;Europa
+UBS;Banche e finanza;133,62;Europa
+Accenture;Tecnologia;131,99;Europa
+UniCredit;Banche e finanza;131,27;Europa
+Eaton;Industria;130,68;Europa
+Sanofi;Farmaci e salute;130,07;Europa
+Rio Tinto;Materie prime;127,25;Europa
+Spotify;Software e internet;127,01;Europa
+BBVA;Banche e finanza;126,92;Europa
+Air Liquide;Materie prime;126,23;Europa
+BAT;Consumi;125,83;Europa
+Investor AB;Banche e finanza;124,61;Europa
+Siemens Energy;Utility;123,11;Europa
+Zurich Insurance Group;Banche e finanza;120,36;Europa
+Medtronic;Farmaci e salute;115,42;Europa
+Richemont;Consumi;113,90;Europa
+BNP Paribas;Banche e finanza;112,16;Europa
+BP;Energia;111,86;Europa
+Enel;Utility;107,31;Europa
+Intesa Sanpaolo;Banche e finanza;107,24;Europa
+AXA;Banche e finanza;106,24;Europa
+GSK plc;Farmaci e salute;99,66;Europa
+Equinor;Energia;91,06;Europa
+Trane Technologies;Industria;87,15;Europa
+Johnson Controls;Industria;85,87;Europa
+ING;Banche e finanza;82,87;Europa
+National Grid;Utility;81,82;Europa
+Dior;Consumi;81,52;Europa
+BAE Systems;Industria;80,94;Europa
+CaixaBank;Banche e finanza;80,44;Europa
+Munich RE (Münchener Rück);Banche e finanza;80,32;Europa
+Atlas Copco;Industria;79,93;Europa
+EssilorLuxottica;Farmaci e salute;77,97;Europa
+ENI;Energia;74,76;Europa
+RELX;Telecom e media;73,99;Europa
+Generali;Banche e finanza;73,80;Europa
+Argenx;Farmaci e salute;72,98;Europa
+Ferrari;Auto;72,93;Europa
+Glencore;Materie prime;72,70;Europa
+ENGIE;Utility;72,44;Europa
+Merck KGaA;Farmaci e salute;71,86;Europa
+DHL Group;Industria;69,65;Europa
+Barclays;Banche e finanza;69,47;Europa
+Aon;Banche e finanza;69,33;Europa
+Vinci;Industria;68,71;Europa
+Infineon;Semiconduttori;68,59;Europa
+Volvo Group;Auto;68,55;Europa
+Lloyds Banking Group;Banche e finanza;68,14;Europa
+NXP Semiconductors;Semiconduttori;67,98;Europa
+LSE;Banche e finanza;66,80;Europa
+TE Connectivity;Tecnologia;63,00;Europa
+Thales;Industria;62,35;Europa
+Compass Group;Consumi;62,13;Europa
+Deutsche Börse;Banche e finanza;61,99;Europa
+UCB;Farmaci e salute;60,82;Europa
+NatWest Group;Banche e finanza;60,39;Europa
+Deutsche Bank;Banche e finanza;59,82;Europa
+Bayer;Farmaci e salute;58,78;Europa
+CRH;Materie prime;58,57;Europa
+Nordea Bank;Banche e finanza;58,13;Europa
+Lonza;Farmaci e salute;57,93;Europa
+Siemens Healthineers;Farmaci e salute;55,08;Europa
+Garmin;Tecnologia;54,70;Europa
+Diageo;Consumi;54,62;Europa
+E.ON;Utility;53,78;Europa
+Société Générale;Banche e finanza;53,74;Europa
+Standard Chartered;Banche e finanza;53,19;Europa
+Swiss Re;Banche e finanza;51,87;Europa
+Coca-Cola EP;Consumi;50,95;Europa
+Crédit Agricole;Banche e finanza;50,94;Europa
+RWE;Utility;50,56;Europa
+Galderma Group;Farmaci e salute;49,95;Europa
+Heineken;Consumi;49,60;Europa
+Orange;Telecom e media;49,02;Europa
+DSV;Industria;48,90;Europa
+Endesa;Utility;48,35;Europa
+Holcim Group;Materie prime;46,93;Europa
+Porsche;Auto;46,84;Europa
+Nokia;Tecnologia;46,83;Europa
+BASF;Materie prime;46,26;Europa
+ArcelorMittal;Materie prime;46,23;Europa
+Danone;Consumi;45,95;Europa
+Aena;Industria;45,81;Europa
+DNB;Banche e finanza;45,51;Europa
+Givaudan;Materie prime;45,33;Europa
+KBC;Banche e finanza;44,98;Europa
+Maersk;Industria;44,76;Europa
+Ferrovial;Industria;44,63;Europa
+Anglo American;Materie prime;43,85;Europa
+Swisscom;Telecom e media;43,78;Europa
+Erste Group Bank;Banche e finanza;43,48;Europa
+Poste Italiane;Banche e finanza;42,68;Europa
+Swedbank;Banche e finanza;42,59;Europa
+Sandoz Group;Farmaci e salute;42,50;Europa
+Assa Abloy;Industria;42,48;Europa
+Tesco;Consumi;42,41;Europa
+SSE;Utility;41,99;Europa
+Sandvik;Industria;41,89;Europa
+Danske Bank;Banche e finanza;41,88;Europa
+Reckitt Benckiser;Consumi;41,38;Europa
+Haleon;Consumi;41,18;Europa
+Rheinmetall;Industria;41,11;Europa
+Mercedes-Benz;Auto;40,46;Europa
+STMicroelectronics;Semiconduttori;40,27;Europa
+Talanx;Banche e finanza;39,10;Europa
+SAAB AB;Industria;39,00;Europa
+Daimler Truck;Auto;38,86;Europa
+Legrand;Industria;38,77;Europa
+Royalty Pharma;Farmaci e salute;38,75;Europa
+Commerzbank;Banche e finanza;38,60;Europa
+Hannover Rück;Banche e finanza;38,53;Europa
+Saint-Gobain;Industria;38,41;Europa
+BMW;Auto;38,37;Europa
+Skandinaviska Enskilda Banken;Banche e finanza;38,29;Europa
+Alcon;Farmaci e salute;37,89;Europa
+Leonardo;Industria;37,88;Europa
+Vodafone;Telecom e media;37,77;Europa
+Henkel;Materie prime;37,55;Europa
+Volkswagen;Auto;37,30;Europa
+Schindler Group;Industria;37,04;Europa
+UniCredit;Banche e finanza;131,27;Italia
+Enel;Utility;107,31;Italia
+Intesa Sanpaolo;Banche e finanza;107,24;Italia
+ENI;Energia;74,76;Italia
+Generali;Banche e finanza;73,80;Italia
+Ferrari;Auto;72,93;Italia
+Poste Italiane;Banche e finanza;42,68;Italia
+Leonardo;Industria;37,88;Italia
+MPS;Banche e finanza;35,95;Italia
+Prysmian;Industria;33,69;Italia
+Bper;Banche e finanza;28,28;Italia
+Bending Spoons;Software e internet;27,29;Italia
+Banco BPM;Banche e finanza;23,28;Italia
+Mediobanca;Banche e finanza;23,07;Italia
+Unipol;Banche e finanza;23,05;Italia
+Snam;Utility;21,67;Italia
+Terna;Utility;20,52;Italia
+Banca Mediolanum;Banche e finanza;16,92;Italia
+FinecoBank;Banche e finanza;14,21;Italia
+Telecom Italia;Telecom e media;13,79;Italia
+Technoprobe;Semiconduttori;13,52;Italia
+Recordati;Farmaci e salute;11,76;Italia
+Saipem;Energia;11,15;Italia
+Prada;Consumi;10,79;Italia
+Moncler;Consumi;10,46;Italia
+Italgas;Utility;10,09;Italia
+Campari;Consumi;9,01;Italia
+Edison;Utility;8,53;Italia
+Buzzi Unicem;Materie prime;8,37;Italia
+Credem;Banche e finanza;7,67;Italia
+De' Longhi;Consumi;7,67;Italia
+INWIT;Telecom e media;7,64;Italia
+Pirelli;Auto;7,52;Italia
+A2A;Utility;7,35;Italia
+Lottomatica;Consumi;7,23;Italia
+Banca Generali;Banche e finanza;6,94;Italia
+Sol;Materie prime;6,46;Italia
+Fincantieri;Industria;5,83;Italia
+Hera;Utility;5,80;Italia
+Nexi;Banche e finanza;5,62;Italia
+Reply;Tecnologia;5,57;Italia
+Azimut Holding;Banche e finanza;5,41;Italia
+Maire Tecnimont;Industria;5,30;Italia
+Brunello Cucinelli;Consumi;5,21;Italia
+Interpump Group;Industria;4,68;Italia
+ACEA;Utility;4,67;Italia
+Amplifon;Farmaci e salute;4,53;Italia
+Danieli;Industria;4,37;Italia
+DiaSorin;Farmaci e salute;4,21;Italia
+Stevanato Group;Farmaci e salute;4,20;Italia
+Iveco;Auto;4,11;Italia
+ERG;Utility;3,78;Italia
+Carel Industries;Industria;3,56;Italia
+Brembo;Auto;3,55;Italia
+ENAV;Industria;3,49;Italia
+Technogym;Consumi;3,29;Italia
+Iren;Utility;3,20;Italia
+Cementir;Materie prime;2,65;Italia
+Ermenegildo Zegna;Consumi;2,62;Italia
+Webuild;Industria;2,51;Italia
+B.F.;Consumi;2,50;Italia
+Anima Holding;Banche e finanza;2,32;Italia
+Avio;Industria;2,22;Italia
+Banco di Desio e della Brianza;Banche e finanza;2,17;Italia
+EL.En. S.p.A. (Elen Group);Farmaci e salute;1,57;Italia
+OVS;Consumi;1,51;Italia
+Comer Industries;Industria;1,50;Italia
+Intercos;Consumi;1,48;Italia
+SeSa S.p.A.;Tecnologia;1,43;Italia
+Moltiply Group (Gruppo Mutuionline);Banche e finanza;1,42;Italia
+Sanlorenzo;Consumi;1,42;Italia
+Cembre;Industria;1,40;Italia
+MFE-Mediaforeurope;Telecom e media;1,37;Italia
+Industrie De Nora;Materie prime;1,33;Italia
+Rai Way;Telecom e media;1,33;Italia
+GVS;Industria;1,32;Italia
+NewPrinces S.p.A.;Consumi;1,23;Italia
+Italmobiliare;Banche e finanza;1,22;Italia
+Ariston Holding;Industria;1,11;Italia
+Juventus;Consumi;1,08;Italia
+Rosetti Marino;Industria;0,99;Italia
+Pharmanutra;Farmaci e salute;0,93;Italia
+Alerion Clean Power;Utility;0,93;Italia
+Ferretti;Consumi;0,92;Italia
+Gens Aurea;Consumi;0,92;Italia
+Salvatore Ferragamo;Consumi;0,88;Italia
+Piaggio;Auto;0,86;Italia
+Safilo Group;Consumi;0,83;Italia
+CIR;Banche e finanza;0,72;Italia
+REVO;Banche e finanza;0,68;Italia
+TXT e-solutions;Software e internet;0,68;Italia
+Ascopiave;Energia;0,67;Italia
+Seco;Tecnologia;0,66;Italia
+Wiit;Software e internet;0,64;Italia
+Zignago Vetro;Materie prime;0,61;Italia
+IGD;Immobiliare;0,61;Italia
+Banca IFIS;Banche e finanza;0,57;Italia
+Fiera Milano;Industria;0,56;Italia
+Mondadori;Telecom e media;0,49;Italia
+Garofalo Health Care;Farmaci e salute;0,48;Italia
+FILA;Consumi;0,47;Italia
+RCS MediaGroup;Telecom e media;0,47;Italia
+GPI;Farmaci e salute;0,45;Italia
+Acinque;Utility;0,43;Italia
+Fope;Consumi;0,41;Italia
+Equita Group;Banche e finanza;0,41;Italia
+Cy4gate;Software e internet;0,38;Italia
+Marr;Consumi;0,38;Italia
+Aeroporto di Bologna;Industria;0,35;Italia
+doValue;Banche e finanza;0,35;Italia
+Toscana Aeroporti;Industria;0,34;Italia
+Esprinet;Tecnologia;0,31;Italia
+Sogefi;Auto;0,30;Italia
+Cairo Communication;Telecom e media;0,29;Italia
+Caltagirone Editore;Telecom e media;0,28;Italia
+Generalfinance;Banche e finanza;0,26;Italia
+BFF Bank;Banche e finanza;0,22;Italia
+Powersoft;Tecnologia;0,21;Italia
+FNM;Industria;0,20;Italia
+Newron Pharmaceuticals;Farmaci e salute;0,19;Italia
+Banca Sistema;Banche e finanza;0,19;Italia
+Somec;Industria;0,18;Italia
+eVISO;Utility;0,18;Italia
+Gefran;Industria;0,18;Italia
+S.S. Lazio;Consumi;0,17;Italia
+Intred;Software e internet;0,16;Italia
+Alia Mentis;Materie prime;0,16;Italia
+Italian Wine Brands;Consumi;0,15;Italia
+Masi Agricola;Consumi;0,15;Italia
+Sabaf;Industria;0,15;Italia
+Digital Bros;Tecnologia;0,14;Italia
+Dexelance;Consumi;0,14;Italia
+Dominion Hosting;Software e internet;0,13;Italia
+EuroGroup Laminations;Industria;0,13;Italia
+Biesse;Industria;0,13;Italia
+Valsoia;Consumi;0,12;Italia
+GEOX;Consumi;0,12;Italia
+Aquafil;Materie prime;0,12;Italia
+Emak;Industria;0,12;Italia
+Banca Profilo;Banche e finanza;0,11;Italia
+Piquadro;Consumi;0,11;Italia
+MotorK;Software e internet;0,11;Italia
+Omer;Industria;0,11;Italia
+Indel B;Industria;0,10;Italia
+Franchi Umberto Marmi;Materie prime;0,09;Italia
+Abitare In;Immobiliare;0,09;Italia
+Altea;Utility;0,08;Italia
+Cyberoo;Tecnologia;0,06;Italia
+Elica;Consumi;0,06;Italia
+Genenta Science;Farmaci e salute;0,05;Italia

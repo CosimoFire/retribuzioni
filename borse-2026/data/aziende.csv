@@ -1,0 +1,101 @@
+Paese;Società;Settore;Capitalizzazione (mld $);Anno di origine
+Italia;UniCredit;Banche e finanza;131,27;1870
+Italia;Enel;Energia e utility;107,31;1962
+Italia;Intesa Sanpaolo;Banche e finanza;107,24;1563
+Italia;ENI;Energia e utility;74,76;1953
+Italia;Generali;Banche e finanza;73,80;1831
+Italia;Ferrari;Industria e auto;72,93;1939
+Italia;Poste Italiane;Banche e finanza;42,68;1862
+Italia;Leonardo;Industria e auto;37,88;1948
+Italia;MPS;Banche e finanza;35,95;1472
+Italia;Prysmian;Industria e auto;33,69;1879
+Italia;Bper;Banche e finanza;28,28;1867
+Italia;Bending Spoons;Tecnologia;27,29;2013
+Italia;Banco BPM;Banche e finanza;23,28;1865
+Italia;Mediobanca;Banche e finanza;23,07;1946
+Italia;Unipol;Banche e finanza;23,05;1962
+Italia;Snam;Energia e utility;21,67;1941
+Italia;Terna;Energia e utility;20,52;1999
+Italia;Banca Mediolanum;Banche e finanza;16,92;1982
+Italia;FinecoBank;Banche e finanza;14,21;1999
+Italia;Telecom Italia;Telecom e media;13,79;1925
+Italia;Technoprobe;Tecnologia;13,52;1996
+Italia;Recordati;Salute;11,76;1926
+Italia;Saipem;Energia e utility;11,15;1957
+Italia;Prada;Consumi;10,79;1913
+Italia;Moncler;Consumi;10,46;1952
+Italia;Italgas;Energia e utility;10,09;1837
+Italia;Campari;Consumi;9,01;1860
+Italia;Edison;Energia e utility;8,53;1884
+Italia;Buzzi Unicem;Industria e auto;8,37;1907
+Italia;Credito Emiliano;Banche e finanza;7,67;1910
+Italia;De' Longhi;Consumi;7,67;1902
+Italia;INWIT;Telecom e media;7,64;2015
+Italia;Pirelli;Industria e auto;7,52;1872
+Italia;A2A;Energia e utility;7,35;1908
+Italia;Lottomatica;Consumi;7,23;1990
+Italia;Banca Generali;Banche e finanza;6,94;1998
+Italia;Sol;Industria e auto;6,46;1927
+Italia;Fincantieri;Industria e auto;5,83;1959
+Italia;Hera;Energia e utility;5,80;2002
+Italia;Nexi;Banche e finanza;5,62;1939
+Italia;Reply;Tecnologia;5,57;1996
+Italia;Azimut Holding;Banche e finanza;5,41;1990
+Italia;Maire Tecnimont;Industria e auto;5,30;1973
+Italia;Brunello Cucinelli;Consumi;5,21;1978
+Italia;Interpump Group;Industria e auto;4,68;1977
+Italia;ACEA;Energia e utility;4,67;1909
+Italia;Amplifon;Salute;4,53;1950
+Italia;Danieli;Industria e auto;4,37;1914
+Italia;DiaSorin;Salute;4,21;1968
+Italia;Stevanato Group;Salute;4,20;1949
+Usa;Apple;Tecnologia;5012,88;1976
+Usa;Alphabet;Tecnologia;3541,66;1998
+Usa;Microsoft;Tecnologia;3445,23;1975
+Usa;NVIDIA;Tecnologia;3419,88;1993
+Usa;Amazon;Tecnologia;2962,37;1994
+Usa;Anthropic;Tecnologia;2137,33;2021
+Usa;SpaceX;Industria e auto;2121,09;2002
+Usa;Broadcom;Tecnologia;1909,48;1961
+Usa;Meta;Tecnologia;1887,91;2004
+Usa;Tesla;Industria e auto;1556,40;2003
+Usa;Berkshire Hathaway;Banche e finanza;1248,43;1839
+Usa;Eli Lilly;Salute;1200,87;1876
+Usa;Walmart;Consumi;983,75;1962
+Usa;Micron Technology;Tecnologia;874,78;1978
+Usa;Visa;Banche e finanza;832,53;1958
+Usa;JPMorgan Chase;Banche e finanza;828,07;1799
+Usa;AMD;Tecnologia;809,53;1969
+Usa;Exxon Mobil;Energia e utility;652,31;1870
+Usa;Johnson & Johnson;Salute;620,20;1886
+Usa;Mastercard;Banche e finanza;594,65;1966
+Usa;Cisco;Tecnologia;526,34;1984
+Usa;AbbVie;Salute;516,69;1888
+Usa;Palantir;Tecnologia;501,18;2003
+Usa;Costco;Consumi;465,80;1976
+Usa;Palo Alto Networks;Tecnologia;413,33;2005
+Usa;Chevron;Energia e utility;409,51;1879
+Usa;Procter & Gamble;Consumi;407,28;1837
+Usa;Coca-Cola;Consumi;404,51;1886
+Usa;Oracle;Tecnologia;375,92;1977
+Usa;General Electric;Industria e auto;372,66;1892
+Usa;Merck;Salute;341,54;1891
+Usa;Home Depot;Consumi;331,94;1978
+Usa;Bank of America;Banche e finanza;326,86;1904
+Usa;UnitedHealth;Salute;315,12;1974
+Usa;Intel;Tecnologia;307,61;1968
+Usa;Arista Networks;Tecnologia;297,13;2004
+Usa;Philip Morris International;Consumi;286,20;1847
+Usa;RTX;Industria e auto;284,91;1922
+Usa;Texas Instruments;Tecnologia;271,00;1930
+Usa;Caterpillar;Industria e auto;270,10;1925
+Usa;IBM;Tecnologia;269,89;1911
+Usa;CrowdStrike;Tecnologia;269,21;2011
+Usa;Netflix;Telecom e media;268,88;1997
+Usa;Thermo Fisher Scientific;Salute;268,43;1902
+Usa;Morgan Stanley;Banche e finanza;263,92;1935
+Usa;Amgen;Salute;258,21;1980
+Usa;Wells Fargo;Banche e finanza;239,13;1852
+Usa;Goldman Sachs;Banche e finanza;236,84;1869
+Usa;Applied Materials;Tecnologia;235,93;1967
+Usa;Walt Disney;Telecom e media;233,01;1923

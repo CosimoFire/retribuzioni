@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nvidia perde il 26%, Apple passa in testa – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+.tile text { pointer-events:none; }
+.seg { display:flex; flex-wrap:wrap; gap:6px; margin-top:18px; }
+.seg button { font:600 13px var(--sans); padding:7px 16px; border:1px solid var(--rule); border-radius:2px; background:transparent; color:var(--ink-2); cursor:pointer; }
+.seg button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:var(--bg); }
+.menu { display:flex; flex-wrap:wrap; gap:8px 12px; margin-top:18px; }
+.menu label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--ink-2); flex:1 1 150px; max-width:230px; }
+.menu select { font:600 13px var(--sans); color:var(--ink); background:var(--tip-bg); border:1px solid var(--rule); border-radius:2px; padding:7px 8px; width:100%; }
+.sec { font-size:12px; font-weight:600; fill:var(--ink); }
+.radar { max-width:1200px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">Nvidia perde il 26%, Apple passa in testa</h1>
+    <p class="r-sub"><span id="who">Le 150 società che valgono di più al mondo</span>. L'area è il valore in Borsa di oggi, il colore la variazione dal 1° gennaio 2026, in dollari</p>
+  </header>
+  <div class="seg" role="group" aria-label="Area"><button type="button" data-a="Mondo" aria-pressed="true">Mondo</button><button type="button" data-a="Italia" aria-pressed="false">Italia</button><button type="button" data-a="Europa" aria-pressed="false">Europa</button></div>
+  <div class="menu" id="menu"></div>
+  <div class="r-key" id="key" style="margin-top:20px"></div>
+  <figure class="r-chart" id="chart" style="margin-top:12px"></figure>
+  <p class="r-note">Per ogni area le prime 150 società per valore di oggi; l'Europa comprende l'Italia, il Regno Unito e la Svizzera. In grigio chi non aveva un valore al 1° gennaio. Settori raggruppati da Radar a partire dalle categorie della fonte. La variazione riguarda la capitalizzazione: risente anche di cambi e operazioni sul capitale. I valori sono in dollari e nel 2026 l'euro ha perso circa il 9% sul dollaro: calcolate in euro le variazioni sono più alte (per le italiane circa +14% invece di +4%)</p>
+  <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com, dati del 24 dicembre 2026</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, host = document.getElementById("chart");
+  // classi: blu chi sale, rosso chi scende, grigio chi è quasi fermo
+  var CL = [
+    { label: "oltre −20%", test: function (v) { return v <= -20; }, fill: "var(--red-2)", ink: "var(--on-dark)" },
+    { label: "da −20 a −5%", test: function (v) { return v <= -5; }, fill: "var(--red-3)", ink: "var(--on-dark)" },
+    { label: "tra −5 e +5%", test: function (v) { return v < 5; }, fill: "var(--grey-5)", ink: "var(--ink)" },
+    { label: "da +5 a +20%", test: function (v) { return v < 20; }, fill: "var(--blue-3)", ink: "var(--on-dark)" },
+    { label: "oltre +20%", test: function () { return true; }, fill: "var(--blue-2)", ink: "var(--on-dark)" }
+  ];
+  var NEW = { label: "senza valore al 1° gennaio", fill: "var(--grey-3)", ink: "var(--on-dark)" };
+  var cls = function (d) { return d.chg == null ? NEW : CL.find(function (c) { return c.test(d.chg); }); };
+  var pct = function (v, dec) { return v == null ? "nuova" : (v > 0 ? "+" : "") + fmt(v, dec || 0) + "%"; };
+
+  R.loadCSV("../data/mappa-mondo.csv").then(function (rows) {
+    var data = rows.map(function (r) { return { name: r["Società"], sym: r["Sigla"], sector: r["Settore"], v: R.num(r["Capitalizzazione (mld $)"]), chg: R.num(r["Variazione %"]), area: r["Area"] }; });
+    var every = data, pick = { area: "Mondo", sector: "", trend: "" }, width = 0;
+    var inArea = function (a) { return every.filter(function (d) { return d.area === a; }); };
+    var all = inArea("Mondo"); data = all;
+    var WHO = { Mondo: "al mondo", Italia: "in Italia", Europa: "in Europa" };
+    function headline() {
+      d3.select("#title").text({ Mondo: "Nvidia perde il 26%, Apple passa in testa", Italia: "In Italia Saipem quasi raddoppia, tra le big Moncler perde il 41%",
+        Europa: "In Europa giù il lusso: Hermès −48%, LVMH −47%" }[pick.area]);
+      d3.select("#who").text("Le " + all.length + " società che valgono di più " + WHO[pick.area]);
+    }
+    headline();
+    var cmp, up;
+    function count() {
+      cmp = data.filter(function (d) { return d.chg != null; });
+      up = cmp.filter(function (d) { return d.chg > 0; }).length;
+    }
+    count();
+    function options(sel, list) { sel.selectAll("option").data(list).join("option").attr("value", function (o) { return o[0]; }).text(function (o) { return o[1]; }); }
+    function sectors() {
+      var l = Array.from(new Set(all.map(function (d) { return d.sector; }))).sort(function (a, b) { return a.localeCompare(b, "it"); });
+      if (l.indexOf(pick.sector) < 0) pick.sector = "";
+      return [["", "Tutti i settori"]].concat(l.map(function (v) { return [v, v]; }));
+    }
+    function apply() {
+      data = all.filter(function (d) {
+        return (!pick.sector || d.sector === pick.sector) &&
+          (!pick.trend || (d.chg != null && (pick.trend === "up" ? d.chg > 0 : d.chg < 0)));
+      });
+      count(); reset(); draw(width); R.scheduleHeight();
+    }
+    var menus = [["sector", "Settore", sectors()], ["trend", "Andamento", [["", "Tutte"], ["up", "Solo in crescita"], ["down", "Solo in calo"]]]];
+    menus.forEach(function (m) {
+      var l = d3.select("#menu").append("label"); l.append("span").text(m[1]);
+      var sel = l.append("select").attr("id", "f-" + m[0]).on("change", function () { pick[m[0]] = this.value; apply(); });
+      options(sel, m[2]);
+    });
+    d3.selectAll(".seg button").on("click", function () {
+      pick.area = this.getAttribute("data-a");
+      d3.selectAll(".seg button").attr("aria-pressed", function () { return this.getAttribute("data-a") === pick.area; });
+      all = inArea(pick.area);
+      options(d3.select("#f-sector"), sectors()); d3.select("#f-sector").property("value", pick.sector);
+      headline(); key(); apply();
+    });
+    function key() {
+      var keys = all.some(function (d) { return d.chg == null; }) ? CL.concat([NEW]) : CL;
+      d3.select("#key").selectAll("span").data(keys).join("span").html(function (c) { return '<i class="sw" style="background:' + c.fill + '"></i>' + c.label; });
+    }
+    key();
+
+    var tip = R.tooltip(host);
+    function reset() { tip.hide(); d3.select(host).selectAll(".tile").classed("is-dimmed", false); }
+    R.dismissOutside(host, reset);
+
+    function draw(W) {
+      width = W;
+      var H = R.isNarrow(W) ? 1150 : 1300;
+      var root = d3.hierarchy({ children: Array.from(d3.group(data, function (d) { return d.sector; }), function (g) { return { name: g[0], children: g[1] }; }) })
+        .sum(function (d) { return d.v || 0; }).sort(function (a, b) { return b.value - a.value; });
+      d3.treemap().tile(d3.treemapSquarify).size([W, H]).paddingOuter(function (n) { return n.depth === 1 ? 2 : 0; }).paddingInner(2)
+        .paddingTop(function (n) { return n.depth === 1 ? 18 : 0; }).round(true)(root);
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Mappa di " + data.length + " società: " + up + " su " + cmp.length + " valgono più che al 1° gennaio");
+      if (!data.length) { svg.append("text").attr("class", "sec").attr("x", 0).attr("y", 20).text("Nessuna società con questi filtri"); return; }
+
+      svg.selectAll(".sec").data(root.children || []).join("text").attr("class", "sec")
+        .attr("x", function (n) { return n.x0 + 1; }).attr("y", function (n) { return n.y0 + 13; })
+        .text(function (n) { return n.data.name; })
+        .each(function (n) { var t = d3.select(this), s = n.data.name, w = n.x1 - n.x0 - 4; while (s.length > 1 && this.getComputedTextLength() > w) { s = s.slice(0, -1); t.text(s + "…"); } });
+
+      var g = svg.selectAll("g.tile").data(root.leaves()).join("g").attr("class", "tile mark")
+        .attr("transform", function (n) { return "translate(" + n.x0 + "," + n.y0 + ")"; });
+      g.append("rect").attr("width", function (n) { return Math.max(0, n.x1 - n.x0); }).attr("height", function (n) { return Math.max(0, n.y1 - n.y0); })
+        .style("fill", function (n) { return cls(n.data).fill; });
+
+      g.each(function (n) {
+        var d = n.data, w = n.x1 - n.x0, h = n.y1 - n.y0, el = d3.select(this);
+        if (w < 22 || h < 14) return;
+        var t = el.append("text").attr("text-anchor", "middle").attr("x", w / 2).style("fill", cls(d).ink).style("font-weight", 600);
+        function len(txt) { t.text(txt).style("font-size", "20px"); return t.node().getComputedTextLength() || 1; }
+        // prima il nome su una riga, poi su due, infine la sigla
+        var words = d.name.split(" "), opts = [[d.name]];
+        for (var i = 1; i < words.length; i++) opts.push([words.slice(0, i).join(" "), words.slice(i).join(" ")]);
+        function size(lines) { return Math.min(22, 20 * (w - 8) / d3.max(lines, len), h / (lines.length * 1.1 + 1.3)); }
+        var lines = opts[0], fs = size(lines);
+        opts.slice(1).forEach(function (o) { var f = size(o); if (f > fs * 1.15) { lines = o; fs = f; } });
+        var withPct = fs >= 8.5;
+        if (!withPct && d.sym) { lines = [d.sym]; fs = size(lines); withPct = fs >= 8; }
+        if (!withPct) { lines = [d.sym || d.name]; fs = Math.min(10, 20 * (w - 4) / len(lines[0]), h * 0.7); }
+        if (fs < 7.5) { t.remove(); return; }
+        var ps = Math.max(8, Math.min(fs * 0.85, 20 * (w - 6) / len(pct(d.chg))));
+        var total = lines.length * fs * 1.1 + (withPct ? ps * 1.15 : 0), y0 = (h - total) / 2;
+        t.text(null).style("font-size", fs + "px");
+        lines.forEach(function (l, i) { t.append("tspan").attr("x", w / 2).attr("y", y0 + fs * 0.9 + i * fs * 1.1).text(l); });
+        if (withPct) el.append("text").attr("text-anchor", "middle").attr("x", w / 2).attr("y", y0 + lines.length * fs * 1.1 + ps * 0.95)
+          .style("fill", cls(d).ink).style("font-size", ps + "px").text(pct(d.chg));
+      });
+
+      function show(e, n) {
+        g.classed("is-dimmed", function (o) { return o !== n; });
+        var d = n.data;
+        tip.show(R.tipHTML({ title: d.name, value: d.chg == null ? "Nuova" : pct(d.chg, 1), rows: [["Valore oggi", fmt(d.v, 1) + " mld $"]],
+          note: d.sector + (d.chg == null ? ". Manca il valore al 1° gennaio" : "") }), (n.x0 + n.x1) / 2, (n.y0 + n.y1) / 2);
+      }
+      g.style("cursor", "pointer").on("pointerenter", show).on("pointerdown", show).on("pointerleave", function (e) { if (e.pointerType === "mouse") reset(); });
+    }
+    R.responsive(host, draw);
+  }).catch(function (e) { R.fail(host, e); });
+})();
+</script>
+</body>
+</html>

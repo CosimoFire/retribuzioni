@@ -1,0 +1,151 @@
+Area;Società;Capitalizzazione (mld $);Anno di origine;Anno società attuale
+Italia;UniCredit;131,27;1870;1998
+Italia;Enel;107,31;1962;1962
+Italia;Intesa Sanpaolo;107,24;1563;2007
+Italia;ENI;74,76;1953;1953
+Italia;Generali;73,80;1831;1831
+Italia;Ferrari;72,93;1939;1939
+Italia;Poste Italiane;42,68;1862;1862
+Italia;Leonardo;37,88;1948;1948
+Italia;MPS;35,95;1472;1472
+Italia;Prysmian;33,69;1879;2005
+Italia;Bper;28,28;1867;1992
+Italia;Bending Spoons;27,29;2013;2013
+Italia;Banco BPM;23,28;1865;2017
+Italia;Mediobanca;23,07;1946;1946
+Italia;Unipol;23,05;1962;1962
+Italia;Snam;21,67;1941;1941
+Italia;Terna;20,52;1999;1999
+Italia;Banca Mediolanum;16,92;1982;1997
+Italia;FinecoBank;14,21;1999;1999
+Italia;Telecom Italia;13,79;1925;1994
+Italia;Technoprobe;13,52;1996;1996
+Italia;Recordati;11,76;1926;1926
+Italia;Saipem;11,15;1957;1957
+Italia;Prada;10,79;1913;1913
+Italia;Moncler;10,46;1952;1952
+Italia;Italgas;10,09;1837;1837
+Italia;Campari;9,01;1860;1860
+Italia;Edison;8,53;1884;1884
+Italia;Buzzi Unicem;8,37;1907;1907
+Italia;Credito Emiliano;7,67;1910;1910
+Italia;De' Longhi;7,67;1902;1902
+Italia;INWIT;7,64;2015;2015
+Italia;Pirelli;7,52;1872;1872
+Italia;A2A;7,35;1908;2008
+Italia;Lottomatica;7,23;1990;1990
+Italia;Banca Generali;6,94;1998;1998
+Italia;Sol;6,46;1927;1927
+Italia;Fincantieri;5,83;1959;1959
+Italia;Hera;5,80;2002;2002
+Italia;Nexi;5,62;1939;1939
+Italia;Reply;5,57;1996;1996
+Italia;Azimut Holding;5,41;1990;1990
+Italia;Maire Tecnimont;5,30;1973;1973
+Italia;Brunello Cucinelli;5,21;1978;1978
+Italia;Interpump Group;4,68;1977;1977
+Italia;ACEA;4,67;1909;1909
+Italia;Amplifon;4,53;1950;1950
+Italia;Danieli;4,37;1914;1914
+Italia;DiaSorin;4,21;1968;2000
+Italia;Stevanato Group;4,20;1949;1949
+Europa;ASML;524,01;1984;1984
+Europa;Roche;386,91;1896;1896
+Europa;Novartis;288,21;1857;1996
+Europa;AstraZeneca;275,99;1913;1999
+Europa;Shell;274,62;1890;2005
+Europa;HSBC;267,37;1865;1865
+Europa;L'Oréal;260,57;1909;1909
+Europa;Nestlé;259,04;1866;1905
+Europa;SAP;235,43;1972;1972
+Europa;Linde;233,16;1879;2018
+Europa;Siemens;215,80;1847;1847
+Europa;Inditex;199,26;1963;1963
+Europa;Arm Holdings;198,02;1990;1990
+Europa;LVMH;196,19;1743;1987
+Europa;Allianz;192,89;1890;1890
+Europa;TotalEnergies;184,67;1924;1924
+Europa;Airbus;177,73;1970;2000
+Europa;Novo Nordisk;174,60;1923;1989
+Europa;Iberdrola;169,99;1901;1992
+Europa;Santander;164,44;1857;1857
+Europa;Prosus;162,13;1915;2019
+Europa;Rolls-Royce;156,54;1906;1906
+Europa;Deutsche Telekom;149,48;1947;1947
+Europa;Schneider Electric;148,48;1836;1836
+Europa;AB InBev;148,28;1366;2004
+Europa;Safran;147,03;1905;2005
+Europa;ABB;146,56;1883;1988
+Europa;Unilever;141,58;1885;1930
+Europa;Seagate;139,63;1978;1978
+Europa;Chubb;138,15;1882;1985
+Europa;Hermès;134,96;1837;1837
+Europa;UBS;133,62;1862;1998
+Europa;Accenture;131,99;1989;1989
+Europa;UniCredit;131,27;1870;1998
+Europa;Eaton;130,68;1911;1911
+Europa;Sanofi;130,07;1973;1999
+Europa;Rio Tinto;127,25;1873;1873
+Europa;Spotify;127,01;2006;2006
+Europa;BBVA;126,92;1857;1999
+Europa;Air Liquide;126,23;1902;1902
+Europa;BAT;125,83;1902;1902
+Europa;Investor AB;124,61;1916;1916
+Europa;Siemens Energy;123,11;1847;2020
+Europa;Zurich;120,36;1872;1872
+Europa;Medtronic;115,42;1949;1949
+Europa;Richemont;113,90;1948;1988
+Europa;BNP Paribas;112,16;1848;2000
+Europa;BP;111,86;1909;1909
+Europa;Enel;107,31;1962;1962
+Europa;Intesa Sanpaolo;107,24;1563;2007
+Usa;Apple;5012,88;1976;1976
+Usa;Alphabet;3541,66;1998;1998
+Usa;Microsoft;3445,23;1975;1975
+Usa;NVIDIA;3419,88;1993;1993
+Usa;Amazon;2962,37;1994;1994
+Usa;Anthropic;2137,33;2021;2021
+Usa;SpaceX;2121,09;2002;2002
+Usa;Broadcom;1909,48;1961;2005
+Usa;Meta;1887,91;2004;2004
+Usa;Tesla;1556,40;2003;2003
+Usa;Berkshire Hathaway;1248,43;1839;1955
+Usa;Eli Lilly;1200,87;1876;1876
+Usa;Walmart;983,75;1962;1962
+Usa;Micron Technology;874,78;1978;1978
+Usa;Visa;832,53;1958;2007
+Usa;JPMorgan Chase;828,07;1799;2000
+Usa;AMD;809,53;1969;1969
+Usa;Exxon Mobil;652,31;1870;1999
+Usa;Johnson & Johnson;620,20;1886;1886
+Usa;Mastercard;594,65;1966;1966
+Usa;Cisco;526,34;1984;1984
+Usa;AbbVie;516,69;1888;2012
+Usa;Palantir;501,18;2003;2003
+Usa;Costco;465,80;1976;1993
+Usa;Palo Alto Networks;413,33;2005;2005
+Usa;Chevron;409,51;1879;1879
+Usa;Procter & Gamble;407,28;1837;1837
+Usa;Coca-Cola;404,51;1886;1892
+Usa;Oracle;375,92;1977;1977
+Usa;General Electric;372,66;1892;1892
+Usa;Merck;341,54;1891;1891
+Usa;Home Depot;331,94;1978;1978
+Usa;Bank of America;326,86;1904;1998
+Usa;UnitedHealth;315,12;1974;1974
+Usa;Intel;307,61;1968;1968
+Usa;Arista Networks;297,13;2004;2004
+Usa;Philip Morris International;286,20;1847;2008
+Usa;RTX;284,91;1922;2020
+Usa;Texas Instruments;271,00;1930;1930
+Usa;Caterpillar;270,10;1925;1925
+Usa;IBM;269,89;1911;1911
+Usa;CrowdStrike;269,21;2011;2011
+Usa;Netflix;268,88;1997;1997
+Usa;Thermo Fisher Scientific;268,43;1902;2006
+Usa;Morgan Stanley;263,92;1935;1997
+Usa;Amgen;258,21;1980;1980
+Usa;Wells Fargo;239,13;1852;1998
+Usa;Goldman Sachs;236,84;1869;1869
+Usa;Applied Materials;235,93;1967;1967
+Usa;Walt Disney;233,01;1923;1923

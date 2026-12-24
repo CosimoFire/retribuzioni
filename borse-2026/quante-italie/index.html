@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quante Italie servono per fare un colosso americano – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+.seg { display:flex; flex-wrap:wrap; gap:6px; margin-top:22px; }
+.seg button { font:600 13px var(--sans); padding:7px 12px; border:1px solid var(--rule); border-radius:2px; background:transparent; color:var(--ink-2); cursor:pointer; }
+.seg button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:var(--bg); }
+.in-label { pointer-events:none; font-weight:600; fill:#fff; }
+.row-label { font-size:13px; font-weight:600; fill:var(--ink); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="title">Quante Italie servono per fare un colosso americano</h1>
+    <p class="r-sub">Il valore in Borsa di un'azienda Usa a confronto con quello di tutte le società italiane messe insieme. Le aree sono in scala</p>
+  </header>
+  <div class="seg" role="group" aria-label="Scegli l'azienda americana"></div>
+  <figure class="r-chart" id="chart"></figure>
+  
+  <p class="r-note" id="note"></p>
+  <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com, capitalizzazioni del 24 dicembre 2026</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function () {
+var R = Radar, fmt = R.fmt, host = document.getElementById("chart");
+var tip = R.tooltip(host);
+function reset() { tip.hide(); d3.select(host).selectAll(".cell").classed("is-dimmed", false); }
+R.dismissOutside(host, reset);
+function hover(sel, html, xy) {
+  function show(e, d) { sel.classed("is-dimmed", function (o) { return o !== d; }); var p = xy(d, e); tip.show(html(d), p[0], p[1]); }
+  sel.style("cursor", "pointer").on("pointerenter", show).on("pointerdown", show).on("pointerleave", function (e) { if (e.pointerType === "mouse") reset(); });
+}
+function svgBase(W, H, label) {
+  d3.select(host).select("svg").remove();
+  return d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img").attr("aria-label", label);
+}
+
+var SEL = ["Apple", "NVIDIA", "Walmart", "JPMorgan Chase", "Coca-Cola", "Netflix"];
+var NICE = { "NVIDIA": "Nvidia", "JPMorgan Chase": "JPMorgan" };
+Promise.all([R.loadCSV("../data/italiane.csv"), R.loadCSV("../data/aziende.csv")]).then(function (res) {
+  var it = res[0].map(function (r) { return { name: r["Società"], v: R.num(r["Capitalizzazione (mld $)"]) }; }).sort(function (a, b) { return b.v - a.v; });
+  var us = {}; res[1].forEach(function (r) { if (r["Paese"] === "Usa") us[r["Società"]] = R.num(r["Capitalizzazione (mld $)"]); });
+  var T = d3.sum(it, function (d) { return d.v; }), cur = SEL[0], width = 0;
+  d3.select("#note").text("Sono considerate le " + it.length + " società italiane presenti nella classifica della fonte, per un totale di " + fmt(T, 0) + " miliardi di dollari. Stellantis, STMicroelectronics, Tenaris, Exor e Cnh sono attribuite dalla fonte ad altri Paesi. La capitalizzazione è il valore delle azioni, non il fatturato");
+  d3.select(".seg").selectAll("button").data(SEL).join("button").attr("type", "button")
+    .text(function (d) { return NICE[d] || d; })
+    .on("click", function (e, d) { cur = d; reset(); draw(width, "static"); big(); R.scheduleHeight(); });
+  function need(v) { var s = 0; for (var i = 0; i < it.length; i++) { s += it[i].v; if (s >= v) return i + 1; } return null; }
+  function big() {
+    var v = us[cur], n = need(v), name = NICE[cur] || cur;
+    d3.select("#big-num").text(n ? n : fmt(v / T, 1));
+    d3.select("#big-label").text(n ? "società italiane, le più grandi, per arrivare al valore di " + name + " (" + fmt(v, 0) + " miliardi di dollari)"
+      : "volte tutte le società italiane messe insieme: tanto vale " + name + " (" + fmt(v, 0) + " miliardi di dollari)");
+    d3.selectAll(".seg button").attr("aria-pressed", function (d) { return d === cur; });
+  }
+  function draw(W) {
+    width = W;
+    var v = us[cur], name = NICE[cur] || cur, H = R.isNarrow(W) ? 320 : 440;
+    var usBigger = v >= T, k = Math.sqrt(Math.min(v, T) / Math.max(v, T)), w = W * k, h = H * k;
+    var n = need(v), italia = { t: "Le " + it.length + " società italiane", v: T }, azienda = { t: name, v: v, extra: n ? "quanto le prime " + n + " italiane" : fmt(v / T, 1) + " volte le italiane" };
+    var outer = usBigger ? azienda : italia, inner = usBigger ? italia : azienda;
+    var svg = svgBase(W, H, name + " vale " + fmt(v, 0) + " miliardi di dollari; le società italiane insieme " + fmt(T, 0));
+    svg.append("rect").attr("width", W).attr("height", H).style("fill", usBigger ? "var(--grey-5)" : "var(--blue-5)");
+    svg.append("rect").attr("y", H - h).attr("width", w).attr("height", h).style("fill", usBigger ? "var(--blue)" : "var(--grey-2)");
+    function label(o, x, y, color, maxW) {
+      var t = svg.append("text").attr("x", x).attr("y", y).style("fill", color).style("font-size", "15px").style("font-weight", 700).text(o.t);
+      var t2 = svg.append("text").attr("x", x).attr("y", y + 19).style("fill", color).style("font-size", "13px").text(fmt(o.v, 0) + " miliardi $");
+      if (t.node().getComputedTextLength() > maxW) { t.style("font-size", "12px"); t2.style("font-size", "11px"); }
+      if (o.extra) {
+        // se la frase non sta nel rettangolo va su due righe
+        var e = svg.append("text").attr("y", y + 44).style("fill", color).style("font-size", "17px").style("font-weight", 700).text(o.extra);
+        e.attr("x", x);
+        if (e.node().getComputedTextLength() > maxW) {
+          var cut = o.extra.lastIndexOf(" "), rows = [o.extra.slice(0, cut), o.extra.slice(cut + 1)];
+          e.text(null).style("font-size", "14px");
+          rows.forEach(function (r, i) { e.append("tspan").attr("x", x).attr("dy", i ? 17 : 0).text(r); });
+          var long = d3.max(e.selectAll("tspan").nodes(), function (n) { return n.getComputedTextLength(); });
+          if (long > maxW) e.style("font-size", Math.max(10, 14 * maxW / long) + "px");
+        }
+      }
+    }
+    if (H - h < 52) {
+      // poco spazio sopra il rettangolo interno: etichetta su una riga sola
+      svg.append("text").attr("x", 12).attr("y", Math.max(14, (H - h) / 2 + 5)).style("fill", "var(--on-light)").style("font-size", "12px").style("font-weight", 700)
+        .text(outer.t + " · " + fmt(outer.v, 0) + " miliardi $" + (outer.extra ? " · " + outer.extra : ""));
+    } else label(outer, 12, 26, "var(--on-light)", W - 24);
+    label(inner, 12, H - h + 26, "var(--on-dark)", w - 18);
+  }
+  big(); R.responsive(host, draw);
+}).catch(function (e) { R.fail(host, e); });
+
+})();
+</script>
+</body>
+</html>
