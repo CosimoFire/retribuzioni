@@ -172,8 +172,34 @@
   var EASE = d3.easeCubicOut;
   function isNarrow(w) { return w < 520; }
 
+  // ---------- Riempire l'iframe ----------
+  // Nel CMS l'iframe va senza script, quindi la sua altezza è fissa: dentro un iframe il grafico prende
+  // tutto lo spazio che resta, così non avanzano strisce vuote e il piede non viene tagliato.
+  var framed = window.self !== window.top;
+  /** altezza disponibile per l'svg contenuto in host; fuori da un iframe restituisce natural */
+  function fill(host, natural, min) {
+    if (!framed) return natural;
+    var el = document.querySelector(".radar"), svg = host.querySelector("svg");
+    var mb = parseFloat(getComputedStyle(document.body).marginBottom) || 0;
+    var other = el.getBoundingClientRect().bottom + window.scrollY + mb - (svg ? svg.getBoundingClientRect().height : 0);
+    return Math.max(min, Math.floor(window.innerHeight - other) - 2);
+  }
+  /**
+   * Per i grafici a cerchi: layout(scala) restituisce un oggetto con .h. Sceglie la scala più grande
+   * che sta nello spazio disponibile; lo spazio che avanza è in .extra.
+   */
+  function fit(host, layout, min, max) {
+    var one = layout(1), room = fill(host, null, 0);
+    if (room == null) { one.extra = 0; return one; }
+    for (var s = max; s >= min - 0.001; s -= 0.05) {
+      var l = layout(s);
+      if (l.h <= room || s - 0.05 < min - 0.001) { l.extra = Math.max(0, room - l.h); return l; }
+    }
+  }
+
   // ---------- Altezza iframe ----------
   function postHeight() {
+    if (framed) return;   // l'altezza la decide il codice incollato: è il grafico che si adatta
     var el = document.querySelector(".radar") || document.body;
     var cs = getComputedStyle(document.body);
     var h = Math.ceil(el.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom));
@@ -211,12 +237,13 @@
    */
   function responsive(container, draw) {
     var node = typeof container === "string" ? document.querySelector(container) : container;
-    var lastW = 0, played = reduced;
+    var lastW = 0, lastH = 0, played = reduced;
     function render(phase) {
       var w = Math.floor(node.getBoundingClientRect().width);
       if (!w) return;
-      lastW = w;
+      lastW = w; lastH = window.innerHeight;
       draw(w, phase);
+      if (framed) draw(w, phase);   // seconda passata: ora il resto della pagina è misurabile
       scheduleHeight();
     }
     render(played ? "static" : "pre");
@@ -226,9 +253,10 @@
       clearTimeout(t);
       t = setTimeout(function () {
         var w = Math.floor(node.getBoundingClientRect().width);
-        if (w !== lastW) render(played ? "static" : "pre");
+        if (w !== lastW || (framed && window.innerHeight !== lastH)) render(played ? "static" : "pre");
       }, 120);
     });
+    if (framed && document.fonts && document.fonts.ready) document.fonts.ready.then(function () { render(played ? "static" : "pre"); });
   }
 
   /** Applica stato iniziale/finale secondo la fase (vedi responsive) */
@@ -348,7 +376,7 @@
     locale: locale, timeLocale: timeLocale, fmt: fmt, pct: pct,
     num: num, parseCSV: parseCSV, loadCSV: loadCSV,
     reduced: reduced, DUR: DUR, EASE: EASE, isNarrow: isNarrow,
-    postHeight: postHeight, scheduleHeight: scheduleHeight,
+    postHeight: postHeight, scheduleHeight: scheduleHeight, fill: fill, fit: fit,
     addLogo: addLogo, onFirstView: onFirstView, responsive: responsive, enter: enter, countUp: countUp,
     tooltip: tooltip, tipHTML: tipHTML, dismissOutside: dismissOutside,
     wrap: wrap, barPathV: barPathV, barPathH: barPathH, fail: fail

@@ -33,7 +33,7 @@
   .nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
   .nav button {
     font: 600 14px/1 var(--sans); color: var(--ink); background: transparent;
-    border: 1px solid var(--grey-light); border-radius: 2px; padding: 10px 14px; cursor: pointer; min-width: 44px;
+    border: 1px solid var(--grey-light); border-radius: 2px; padding: 10px 14px; cursor: pointer; min-width: 44px; white-space: nowrap;
   }
   .nav button:hover:not([disabled]) { border-color: var(--ink); }
   .nav button[disabled] { opacity: .35; cursor: default; }
@@ -97,14 +97,15 @@
     function draw(W, phase) {
       phaseNow = phase;
       var narrow = R.isNarrow(W);
-      var H = narrow ? 260 : 320, m = { t: 40, r: 6, b: 24, l: 6 };
+      if (window.self !== window.top) fitCard();
+      var H = R.fill(host, narrow ? 260 : 320, 220), m = { t: 40, r: 6, b: 24, l: 6 };
       d3.select(host).selectAll("svg").remove();
       var svg = d3.select(host).append("svg").attr("width", W).attr("height", H)
         .attr("role", "img")
         .attr("aria-label", "Raccolta delle grandi quotazioni in dollari di oggi: " +
           D.map(function (d) { return d.name + " " + d.year + " " + fmt(d.tot, 1) + " miliardi"; }).join("; "));
       var x = d3.scalePoint().domain(d3.range(N)).range([m.l + 12, W - m.r - 12]).padding(0.3);
-      var y = d3.scaleLinear().domain([0, 90]).range([H - m.b, m.t]);
+      var y = d3.scaleLinear().domain([0, window.self !== window.top ? 108 : 90]).range([H - m.b, m.t]);
       geo = { svg: svg, x: x, y: y, H: H, m: m, narrow: narrow };
 
       svg.append("g").attr("class", "grid").selectAll("line").data([25, 50, 75]).join("line")
@@ -176,6 +177,16 @@
       });
       svg.selectAll(".yr").classed("is-on", function (d) { return d.i === cur; });
       svg.select(".ref").transition().duration(dur).style("opacity", cur === LAST && phase !== "pre" ? 1 : 0);
+    }
+
+    // nell'iframe la scheda tiene sempre l'altezza della tappa più lunga: il grafico non salta
+    function fitCard() {
+      var was = cur, ph = phaseNow, max = 0;
+      card.style("min-height", null);
+      phaseNow = "pre";
+      for (var i = 0; i < N; i++) { cur = i; renderCard(); max = Math.max(max, card.node().offsetHeight); }
+      cur = was; renderCard(); phaseNow = ph;
+      card.style("min-height", max + "px");
     }
 
     function renderCard() {

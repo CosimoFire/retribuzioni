@@ -99,7 +99,7 @@
       var narrow = R.isNarrow(W);
       var m = { left: narrow ? 14 : 30, right: narrow ? 16 : 30 };
       var x = d3.scaleLinear().domain([-75, 105]).range([m.left, W - m.right]);
-      var r = d3.scaleSqrt().domain([0, data[0].now]).range([0, narrow ? 30 : 46]);
+      var r;
       var sec = d3.select("#f-sector").property("value"), tr = d3.select("#f-trend").property("value");
       var shown = data.filter(function (d) { return (!sec || d.sector === sec) && (!tr || (tr === "up" ? d.chg > 0 : d.chg < 0)); });
       var groups = view === "all" ? [{ name: null, items: shown }] :
@@ -107,14 +107,22 @@
       groups = groups.filter(function (g) { return g.items.length; });
       d3.select("#none").style("display", shown.length ? "none" : null);
 
-      var top = 34, y = top, nodes = [];
-      groups.forEach(function (g) {
-        var p = swarm(g.items, x, r);
-        var lo = d3.min(p, function (n) { return n.y - n.r; }), hi = d3.max(p, function (n) { return n.y + n.r; });
-        var head = g.name ? 26 : (narrow ? 40 : 46);
-        g.y = y; y += head;
-        p.forEach(function (n) { n.cy = y + n.y - lo; nodes.push(n); });
-        y += hi - lo + (g.name ? 10 : (narrow ? 34 : 38));
+      var top = 34;
+      // i cerchi si ingrandiscono o rimpiccioliscono per occupare l'altezza disponibile
+      var lay = R.fit(host, function (k) {
+        r = d3.scaleSqrt().domain([0, data[0].now]).range([0, (narrow ? 30 : 46) * k]);
+        var parts = groups.map(function (g) {
+          var p = swarm(g.items, x, r);
+          var lo = d3.min(p, function (n) { return n.y - n.r; }), hi = d3.max(p, function (n) { return n.y + n.r; });
+          return { g: g, p: p, lo: lo, span: hi - lo, head: g.name ? 26 : (narrow ? 40 : 46), foot: g.name ? 10 : (narrow ? 34 : 38) };
+        });
+        return { parts: parts, h: top + d3.sum(parts, function (q) { return q.head + q.span + q.foot; }) + 26 };
+      }, 0.6, 1.7);
+      var y = top, nodes = [], pad = lay.extra / Math.max(1, lay.parts.length);
+      lay.parts.forEach(function (q) {
+        q.g.y = y; y += q.head + pad / 2;
+        q.p.forEach(function (n) { n.cy = y + n.y - q.lo; nodes.push(n); });
+        y += q.span + q.foot + pad / 2;
       });
       var bottom = y, H = bottom + 26;
 

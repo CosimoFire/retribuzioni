@@ -58,26 +58,29 @@
         c.forEach(function (n) { n.x -= e.x; n.y -= e.y; });
         return { c: c, R: e.r };
       };
-      var want = narrow ? W * 0.235 : W * 0.25, k = want / pack(groups[0], 1).R;
-      for (var i = 0; i < 4; i++) k *= want / pack(groups[0], k).R;
       var minW = narrow ? (W - 10) / 2 : 138, gap = 10;
-      var lines = [], line = [], used = 0;
-      groups.forEach(function (g) {
-        var p = pack(g, k);
-        g.c = p.c; g.R = p.R; g.w = Math.max(2 * p.R, minW);
-        if (line.length && used + g.w > W) { lines.push(line); line = []; used = 0; }
-        line.push(g); used += g.w + gap;
-      });
-      lines.push(line);
-      var y = 0, nodes = [];
-      lines.forEach(function (l) {
-        var h = 2 * d3.max(l, function (g) { return g.R; }), x = (W - d3.sum(l, function (g) { return g.w; }) - gap * (l.length - 1)) / 2;
-        l.forEach(function (g) {
-          g.x = x + g.w / 2; g.y = y;
-          g.c.forEach(function (n) { n.cx = g.x + n.x; n.cy = y + 42 + h / 2 + n.y; n.top = g === groups[0]; nodes.push(n); });
-          x += g.w + gap;
+      var lay = R.fit(host, function (s) {
+        var want = Math.min((narrow ? W * 0.235 : W * 0.25) * s, W / 2 - 6), k = want / pack(groups[0], 1).R;
+        for (var i = 0; i < 4; i++) k *= want / pack(groups[0], k).R;
+        var lines = [], line = [], used = 0;
+        groups.forEach(function (g) {
+          var p = pack(g, k), q = { g: g, c: p.c, R: p.R, w: Math.max(2 * p.R, minW) };
+          if (line.length && used + q.w > W) { lines.push(line); line = []; used = 0; }
+          line.push(q); used += q.w + gap;
         });
-        y += h + 66;
+        lines.push(line);
+        return { lines: lines, h: d3.sum(lines, function (l) { return 2 * d3.max(l, function (q) { return q.R; }) + 66; }) - 16 };
+      }, 0.6, 2);
+      var y = 0, nodes = [], pad = lay.extra / lay.lines.length;
+      lay.lines.forEach(function (l) {
+        var h = 2 * d3.max(l, function (q) { return q.R; }), x = (W - d3.sum(l, function (q) { return q.w; }) - gap * (l.length - 1)) / 2;
+        l.forEach(function (q) {
+          var g = q.g;
+          g.x = x + q.w / 2; g.y = y + pad / 2;
+          q.c.forEach(function (n) { n.cx = g.x + n.x; n.cy = g.y + 42 + h / 2 + n.y; n.top = g === groups[0]; nodes.push(n); });
+          x += q.w + gap;
+        });
+        y += h + 66 + pad;
       });
 
       d3.select(host).select("svg").remove();

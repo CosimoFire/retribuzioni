@@ -76,7 +76,9 @@ th.l, td.l { text-align:left; } td small { display:block; color:var(--ink-2); fo
       var m = { l: narrow ? 40 : 46, r: narrow ? 104 : 172, t: 24, b: 8 };
       var deep = d3.max(top, function (d) { return d3.max(d.r, function (r) { return r || 0; }); });
       var last = Math.min(Math.max(deep, top.length), MAX), out = deep > MAX;
-      var step = narrow ? 30 : 34, rows_ = last + (out ? 1.4 : 0), H = m.t + rows_ * step + m.b;
+      var rows_ = last + (out ? 1.4 : 0);
+      var H = R.fill(host, m.t + rows_ * (narrow ? 30 : 34) + m.b, m.t + rows_ * 24 + m.b);
+      var step = Math.min(110, (H - m.t - m.b) / rows_);
       var x = d3.scalePoint().domain(d3.range(5)).range([m.l + 12, W - m.r]);
       var y = function (r) { return m.t + (r > MAX ? MAX + 1.4 : r) * step - step / 2; };
       // posti guadagnati dal primo anno disponibile; null se la società è appena arrivata in Borsa

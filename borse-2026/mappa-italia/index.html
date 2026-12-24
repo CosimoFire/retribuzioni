@@ -83,7 +83,7 @@
 
     function draw(W) {
       width = W;
-      var H = R.isNarrow(W) ? 1100 : 1250;
+      var H = R.fill(host, R.isNarrow(W) ? 1100 : 1250, 500);
       var root = d3.hierarchy({ children: Array.from(d3.group(data, function (d) { return d.sector; }), function (g) { return { name: g[0], children: g[1] }; }) })
         .sum(function (d) { return d.v || 0; }).sort(function (a, b) { return b.value - a.value; });
       d3.treemap().tile(d3.treemapSquarify).size([W, H]).paddingOuter(function (n) { return n.depth === 1 ? 2 : 0; }).paddingInner(2)

@@ -66,7 +66,7 @@ Promise.all([R.loadCSV("../data/italiane.csv"), R.loadCSV("../data/aziende.csv")
   }
   function draw(W) {
     width = W;
-    var v = us[cur], name = NICE[cur] || cur, H = R.isNarrow(W) ? 320 : 440;
+    var v = us[cur], name = NICE[cur] || cur, H = R.fill(host, R.isNarrow(W) ? 320 : 440, 220);
     var usBigger = v >= T, k = Math.sqrt(Math.min(v, T) / Math.max(v, T)), w = W * k, h = H * k;
     var n = need(v), italia = { t: "Le " + it.length + " società italiane", v: T }, azienda = { t: name, v: v, extra: n ? "quanto le prime " + n + " italiane" : fmt(v / T, 1) + " volte le italiane" };
     var outer = usBigger ? azienda : italia, inner = usBigger ? italia : azienda;
