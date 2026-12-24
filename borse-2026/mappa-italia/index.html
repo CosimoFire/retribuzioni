@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Borsa italiana, Saipem quasi raddoppia e Moncler perde il 41% – Radar QN</title>
+<title>Borsa italiana, Saipem quasi raddoppia e Moncler perde il 40% – Radar QN</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
@@ -22,13 +22,13 @@
 <body>
 <main class="radar">
   <header>
-    <h1 class="r-title">Borsa italiana, Saipem quasi raddoppia, tra le big Moncler perde il 41%</h1>
-    <p class="r-sub">Le 150 società italiane che valgono di più. L'area è il valore in Borsa di oggi, il colore la variazione dal 1° gennaio 2026, in dollari</p>
+    <h1 class="r-title">Borsa italiana, Saipem quasi raddoppia, tra le big Moncler perde il 40%</h1>
+    <p class="r-sub">Le 150 società italiane che valgono di più. L'area è il valore in Borsa di oggi, il colore la variazione dal 2 gennaio 2026, in dollari</p>
   </header>
   <div class="menu" id="menu"></div>
   <div class="r-key" id="key" style="margin-top:20px"></div>
   <figure class="r-chart" id="chart" style="margin-top:12px"></figure>
-  <p class="r-note">Settori raggruppati da Radar a partire dalle categorie della fonte. Stellantis, STMicroelectronics, Tenaris, Exor e Cnh sono attribuite ad altri Paesi. La variazione risente anche del cambio e di operazioni sul capitale. I valori sono in dollari e nel 2026 l'euro ha perso circa il 9% sul dollaro: calcolate in euro le variazioni sono più alte (per le italiane circa +14% invece di +4%)</p>
+  <p class="r-note">Settori raggruppati da Radar a partire dalle categorie della fonte. Stellantis, STMicroelectronics, Tenaris, Exor e Cnh sono attribuite ad altri Paesi. La variazione risente anche del cambio e di operazioni sul capitale. I valori sono in dollari e nel 2026 l'euro ha perso circa il 9% sul dollaro: calcolate in euro le variazioni sono più alte (per le italiane circa +13% invece di +3%). Per le italiane più piccole senza dato del 2 gennaio vale il 31 dicembre 2025</p>
   <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com, dati del 24 dicembre 2026</span><span>Elaborazione Radar – QN</span></footer>
 </main>
 <script>
@@ -55,7 +55,7 @@
       up = cmp.filter(function (d) { return d.chg > 0; }).length;
       var one = pick.trend !== "";
       d3.select("#big-num").text(one ? data.length : up + " su " + cmp.length);
-      d3.select("#big-label").text(one ? "società " + (pick.trend === "up" ? "in crescita" : "in calo") + " con i filtri scelti" : "le società mostrate che valgono più che al 1° gennaio");
+      d3.select("#big-label").text(one ? "società " + (pick.trend === "up" ? "in crescita" : "in calo") + " con i filtri scelti" : "le società mostrate che valgono più che al 2 gennaio");
     }
     count();
     function uniq(k) { return Array.from(new Set(all.map(function (d) { return d[k]; }))).sort(function (a, b) { return a.localeCompare(b, "it"); }); }
@@ -90,7 +90,7 @@
         .paddingTop(function (n) { return n.depth === 1 ? 18 : 0; }).round(true)(root);
       d3.select(host).select("svg").remove();
       var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
-        .attr("aria-label", "Mappa di " + data.length + " società: " + up + " su " + cmp.length + " valgono più che al 1° gennaio");
+        .attr("aria-label", "Mappa di " + data.length + " società: " + up + " su " + cmp.length + " valgono più che al 2 gennaio");
       if (!data.length) { svg.append("text").attr("class", "sec").attr("x", 0).attr("y", 20).text("Nessuna società con questi filtri"); return; }
 
       svg.selectAll(".sec").data(root.children || []).join("text").attr("class", "sec")

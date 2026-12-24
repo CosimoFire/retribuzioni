@@ -26,7 +26,7 @@
 <main class="radar">
   <header>
     <h1 class="r-title" id="title">Com'è cambiata la capitalizzazione in un anno</h1>
-    <p class="r-sub">Variazione della capitalizzazione tra il 1° gennaio e il 24 dicembre 2026, calcolata in dollari. L'area di ogni cerchio è proporzionale al valore di oggi</p>
+    <p class="r-sub">Variazione della capitalizzazione tra il 2 gennaio e il 24 dicembre 2026, calcolata in dollari. L'area di ogni cerchio è proporzionale al valore di oggi</p>
   </header>
 
   <div class="menu">
@@ -61,7 +61,7 @@
   R.loadCSV("../data/italia-capitalizzazioni.csv").then(function (rows) {
     var data = rows.map(function (r) {
       return { name: r["Società"], sector: r["Settore"], group: r["Gruppo"],
-        old: R.num(r["Fine 2025 (mld $)"]), now: R.num(r["Oggi (mld $)"]), chg: R.num(r["Variazione %"]) };
+        old: R.num(r["2 gennaio 2026 (mld $)"]), now: R.num(r["Oggi (mld $)"]), chg: R.num(r["Variazione %"]) };
     }).sort(function (a, b) { return b.now - a.now; });
 
     var up = data.filter(function (d) { return d.chg > 0; }).length;
@@ -69,7 +69,7 @@
     var growth = (tNow / tOld - 1) * 100;
     var best = d3.greatest(data, function (d) { return d.chg; }), worst = d3.least(data, function (d) { return d.chg; });
 
-    d3.select("#note").text("Sono considerate le prime 100 società italiane per capitalizzazione attuale secondo la classificazione della fonte. Bending Spoons e Gens Aurea, quotate nel 2026, sono escluse perché manca il confronto. Stellantis, STMicroelectronics, Tenaris, Exor e Cnh sono attribuite dalla fonte ad altri Paesi. La variazione risente di operazioni sul capitale e del cambio: l'euro ha perso circa il 9% sul dollaro, e in euro le variazioni sono più alte (per il totale circa +15% invece di +4%)");
+    d3.select("#note").text("Sono considerate le prime 100 società italiane per capitalizzazione attuale secondo la classificazione della fonte. Bending Spoons e Gens Aurea, quotate nel 2026, sono escluse perché manca il confronto. Stellantis, STMicroelectronics, Tenaris, Exor e Cnh sono attribuite dalla fonte ad altri Paesi. La variazione risente di operazioni sul capitale e del cambio: l'euro ha perso circa il 9% sul dollaro, e in euro le variazioni sono più alte (per il totale circa +13% invece di +3%)");
     var host = document.getElementById("swarm");
     var tip = R.tooltip(host), view = "all", width = 0;
     function reset() { tip.hide(); d3.select(host).selectAll("circle.mark").classed("is-dimmed", false); }
@@ -143,7 +143,7 @@
       function show(e, n) {
         c.classed("is-dimmed", function (o) { return o !== n; });
         tip.show(R.tipHTML({ title: n.d.name, value: sign(n.d.chg),
-          rows: [["Oggi", fmt(n.d.now, 1) + " mld $"], ["Fine 2025", fmt(n.d.old, 1) + " mld $"]], note: n.d.sector }), n.x, n.cy);
+          rows: [["Oggi", fmt(n.d.now, 1) + " mld $"], ["2 gennaio", fmt(n.d.old, 1) + " mld $"]], note: n.d.sector }), n.x, n.cy);
       }
       c.style("cursor", "pointer").on("pointerenter", show).on("pointerdown", show).on("pointerleave", function (e) { if (e.pointerType === "mouse") reset(); });
 

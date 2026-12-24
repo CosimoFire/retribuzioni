@@ -26,13 +26,13 @@
 <main class="radar">
   <header>
     <h1 class="r-title" id="title">Nvidia perde il 26%, Apple passa in testa</h1>
-    <p class="r-sub"><span id="who">Le 150 società che valgono di più al mondo</span>. L'area è il valore in Borsa di oggi, il colore la variazione dal 1° gennaio 2026, in dollari</p>
+    <p class="r-sub"><span id="who">Le 150 società che valgono di più al mondo</span>. L'area è il valore in Borsa di oggi, il colore la variazione dal 2 gennaio 2026, in dollari</p>
   </header>
   <div class="seg" role="group" aria-label="Area"><button type="button" data-a="Mondo" aria-pressed="true">Mondo</button><button type="button" data-a="Italia" aria-pressed="false">Italia</button><button type="button" data-a="Europa" aria-pressed="false">Europa</button></div>
   <div class="menu" id="menu"></div>
   <div class="r-key" id="key" style="margin-top:20px"></div>
   <figure class="r-chart" id="chart" style="margin-top:12px"></figure>
-  <p class="r-note">Per ogni area le prime 150 società per valore di oggi; l'Europa comprende l'Italia, il Regno Unito e la Svizzera. In grigio chi non aveva un valore al 1° gennaio. Settori raggruppati da Radar a partire dalle categorie della fonte. La variazione riguarda la capitalizzazione: risente anche di cambi e operazioni sul capitale. I valori sono in dollari e nel 2026 l'euro ha perso circa il 9% sul dollaro: calcolate in euro le variazioni sono più alte (per le italiane circa +14% invece di +4%)</p>
+  <p class="r-note">Per ogni area le prime 150 società per valore di oggi; l'Europa comprende l'Italia, il Regno Unito e la Svizzera. In grigio chi non aveva un valore al 2 gennaio. Settori raggruppati da Radar a partire dalle categorie della fonte. La variazione riguarda la capitalizzazione: risente anche di cambi e operazioni sul capitale. I valori sono in dollari e nel 2026 l'euro ha perso circa il 9% sul dollaro: calcolate in euro le variazioni sono più alte (per le italiane circa +13% invece di +3%). Per le italiane più piccole senza dato del 2 gennaio vale il 31 dicembre 2025</p>
   <footer class="r-foot"><span>Fonte: CompaniesMarketCap.com, dati del 24 dicembre 2026</span><span>Elaborazione Radar – QN</span></footer>
 </main>
 <script>
@@ -46,7 +46,7 @@
     { label: "da +5 a +20%", test: function (v) { return v < 20; }, fill: "var(--blue-3)", ink: "var(--on-dark)" },
     { label: "oltre +20%", test: function () { return true; }, fill: "var(--blue-2)", ink: "var(--on-dark)" }
   ];
-  var NEW = { label: "senza valore al 1° gennaio", fill: "var(--grey-3)", ink: "var(--on-dark)" };
+  var NEW = { label: "senza valore al 2 gennaio", fill: "var(--grey-3)", ink: "var(--on-dark)" };
   var cls = function (d) { return d.chg == null ? NEW : CL.find(function (c) { return c.test(d.chg); }); };
   var pct = function (v, dec) { return v == null ? "nuova" : (v > 0 ? "+" : "") + fmt(v, dec || 0) + "%"; };
 
@@ -57,7 +57,7 @@
     var all = inArea("Mondo"); data = all;
     var WHO = { Mondo: "al mondo", Italia: "in Italia", Europa: "in Europa" };
     function headline() {
-      d3.select("#title").text({ Mondo: "Nvidia perde il 26%, Apple passa in testa", Italia: "In Italia Saipem quasi raddoppia, tra le big Moncler perde il 41%",
+      d3.select("#title").text({ Mondo: "Nvidia perde il 26%, Apple passa in testa", Italia: "In Italia Saipem quasi raddoppia, tra le big Moncler perde il 40%",
         Europa: "In Europa giù il lusso: Hermès −48%, LVMH −47%" }[pick.area]);
       d3.select("#who").text("Le " + all.length + " società che valgono di più " + WHO[pick.area]);
     }
@@ -113,7 +113,7 @@
         .paddingTop(function (n) { return n.depth === 1 ? 18 : 0; }).round(true)(root);
       d3.select(host).select("svg").remove();
       var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
-        .attr("aria-label", "Mappa di " + data.length + " società: " + up + " su " + cmp.length + " valgono più che al 1° gennaio");
+        .attr("aria-label", "Mappa di " + data.length + " società: " + up + " su " + cmp.length + " valgono più che al 2 gennaio");
       if (!data.length) { svg.append("text").attr("class", "sec").attr("x", 0).attr("y", 20).text("Nessuna società con questi filtri"); return; }
 
       svg.selectAll(".sec").data(root.children || []).join("text").attr("class", "sec")
@@ -153,7 +153,7 @@
         g.classed("is-dimmed", function (o) { return o !== n; });
         var d = n.data;
         tip.show(R.tipHTML({ title: d.name, value: d.chg == null ? "Nuova" : pct(d.chg, 1), rows: [["Valore oggi", fmt(d.v, 1) + " mld $"]],
-          note: d.sector + (d.chg == null ? ". Manca il valore al 1° gennaio" : "") }), (n.x0 + n.x1) / 2, (n.y0 + n.y1) / 2);
+          note: d.sector + (d.chg == null ? ". Manca il valore al 2 gennaio" : "") }), (n.x0 + n.x1) / 2, (n.y0 + n.y1) / 2);
       }
       g.style("cursor", "pointer").on("pointerenter", show).on("pointerdown", show).on("pointerleave", function (e) { if (e.pointerType === "mouse") reset(); });
     }
