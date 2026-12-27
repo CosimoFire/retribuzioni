@@ -97,7 +97,8 @@
 
     R.responsive(host, function (W, phase) {
       var narrow = R.isNarrow(W);
-      var H = Math.round(W * (narrow ? 1.28 : 1.06));
+      var H0 = Math.round(W * (narrow ? 1.28 : 1.06));
+      var H = R.fill(host, H0, Math.min(H0, 360), Math.round(H0 * 1.25));
       var proj = d3.geoMercator().fitExtent([[narrow ? 0 : 40, 4], [W - (narrow ? 0 : 40), H - 4]], geo);
       var path = d3.geoPath(proj);
       d3.select(host).select("svg").remove();

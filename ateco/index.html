@@ -120,9 +120,9 @@
     R.responsive(host, function (W, phase) {
       var narrow = R.isNarrow(W);
       var m = { top: 20, right: 4, bottom: 12, left: 4 };
-      var H = narrow ? 740 : 900;
+      var H = narrow ? R.fill(host, 740, 660, 900) : R.fill(host, 900, 700, 1000);
       var w = W - m.left - m.right, h = H - m.top - m.bottom;
-      var rmax = narrow ? 28 : 50;
+      var rmax = narrow ? Math.min(28, W * 0.085) : 50;
       var y = d3.scaleLinear().domain([6000, 70000]).range([h, 0]);
       var r = d3.scaleSqrt().domain([0, big.n]).range([0, rmax]);
       var cx = function (d) { return d.px; }, cy = function (d) { return d.py; };

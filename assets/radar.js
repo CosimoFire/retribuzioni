@@ -190,14 +190,23 @@
   var EASE = d3.easeCubicOut;
   function isNarrow(w) { return w < 520; }
 
+  // ---------- Riempire l'iframe ----------
+  // Nel CMS l'iframe va senza script, quindi la sua altezza è fissa: dentro un iframe il grafico prende
+  // lo spazio che resta, così non avanzano strisce vuote e il piede non viene tagliato.
+  var framed = window.self !== window.top;
+  /** altezza per l'svg contenuto in host, tra min e max; fuori da un iframe restituisce natural */
+  function fill(host, natural, min, max) {
+    if (!framed) return natural;
+    var el = document.querySelector(".radar"), svg = host.querySelector("svg");
+    var other = el.getBoundingClientRect().bottom + window.scrollY - (svg ? svg.getBoundingClientRect().height : 0);
+    return Math.min(max, Math.max(min, Math.floor(window.innerHeight - other) - 2));
+  }
+
   // ---------- Altezza iframe ----------
+  // Dentro un iframe è il grafico che si adatta: il messaggio ripete l'altezza che c'è già e serve
+  // solo a farsi mandare il tema, dove lo script del CMS è presente.
   function postHeight() {
-    var el = document.querySelector(".radar") || document.body;
-    var cs = getComputedStyle(document.body);
-    var h = Math.ceil(el.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom));
-    if (window.parent && window.parent !== window) {
-      window.parent.postMessage({ sentinel: "radar-qn", type: "height", height: h }, "*");
-    }
+    if (framed) window.parent.postMessage({ sentinel: "radar-qn", type: "height", height: window.innerHeight }, "*");
   }
   var heightTimer;
   function scheduleHeight() { clearTimeout(heightTimer); heightTimer = setTimeout(postHeight, 60); }
@@ -229,12 +238,13 @@
    */
   function responsive(container, draw) {
     var node = typeof container === "string" ? document.querySelector(container) : container;
-    var lastW = 0, played = reduced;
+    var lastW = 0, lastH = 0, played = reduced;
     function render(phase) {
       var w = Math.floor(node.getBoundingClientRect().width);
       if (!w) return;
-      lastW = w;
+      lastW = w; lastH = window.innerHeight;
       draw(w, phase);
+      if (framed) draw(w, phase);   // seconda passata: ora il resto della pagina è misurabile
       scheduleHeight();
     }
     render(played ? "static" : "pre");
@@ -244,9 +254,11 @@
       clearTimeout(t);
       t = setTimeout(function () {
         var w = Math.floor(node.getBoundingClientRect().width);
-        if (w !== lastW) render(played ? "static" : "pre");
+        if (w !== lastW || (framed && window.innerHeight !== lastH)) render(played ? "static" : "pre");
       }, 120);
     });
+    // con i font definitivi testata e note possono cambiare altezza
+    if (framed && document.fonts && document.fonts.ready) document.fonts.ready.then(function () { render(played ? "static" : "pre"); });
   }
 
   /** Applica stato iniziale/finale secondo la fase (vedi responsive) */
@@ -366,7 +378,7 @@
     locale: locale, timeLocale: timeLocale, fmt: fmt, pct: pct,
     num: num, parseCSV: parseCSV, loadCSV: loadCSV,
     reduced: reduced, DUR: DUR, EASE: EASE, isNarrow: isNarrow,
-    postHeight: postHeight, scheduleHeight: scheduleHeight,
+    postHeight: postHeight, scheduleHeight: scheduleHeight, fill: fill,
     addLogo: addLogo, onFirstView: onFirstView, responsive: responsive, enter: enter, countUp: countUp,
     tooltip: tooltip, tipHTML: tipHTML, dismissOutside: dismissOutside,
     wrap: wrap, barPathV: barPathV, barPathH: barPathH, fail: fail

@@ -57,9 +57,10 @@
 
     R.responsive(host, function (W) {
       var narrow = R.isNarrow(W);
-      var bar = 15, row = 44;
       var m = { top: 4, right: narrow ? 50 : 62, bottom: 4, left: narrow ? 70 : 84 };
-      var w = W - m.left - m.right, H = data.length * row + m.top + m.bottom;
+      var n = data.length, H = R.fill(host, n * 44 + 8, n * 38 + 8, n * 54 + 8);
+      var row = (H - m.top - m.bottom) / n, bar = Math.round((row - 14) / 2);
+      var w = W - m.left - m.right;
       var x = d3.scaleLinear().domain([0, d3.max(data, function (d) { return d.pieno; })]).range([0, w]);
 
       d3.select(host).select("svg").remove();
@@ -69,11 +70,11 @@
       var rows = g.selectAll("g").data(data).join("g").attr("transform", function (d, i) { return "translate(0," + i * row + ")"; });
 
       var hi = rows.append("rect").attr("class", "row-hi").attr("x", -m.left).attr("width", W).attr("height", row - 4);
-      rows.append("text").attr("class", "age").attr("x", -m.left).attr("y", bar + 8).text(function (d) { return d.eta; });
+      rows.append("text").attr("class", "age").attr("x", -m.left).attr("y", 4 + bar + 1 + 4).text(function (d) { return d.eta; });
       [["media", "var(--blue-2)", "val", 4], ["pieno", "var(--blue-4)", "val val--est", 4 + bar + 2]].forEach(function (s) {
         rows.append("rect").attr("x", 0).attr("y", s[3]).attr("height", bar).attr("rx", 2)
           .attr("width", function (d) { return x(d[s[0]]); }).style("fill", s[1]);
-        rows.append("text").attr("class", s[2]).attr("x", function (d) { return x(d[s[0]]) + 6; }).attr("y", s[3] + 12)
+        rows.append("text").attr("class", s[2]).attr("x", function (d) { return x(d[s[0]]) + 6; }).attr("y", s[3] + bar / 2 + 4.5)
           .text(function (d) { return fmt(d[s[0]], 0); });
       });
 

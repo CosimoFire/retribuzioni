@@ -56,7 +56,7 @@
 
     R.responsive(host, function (W) {
       var narrow = R.isNarrow(W);
-      var H = narrow ? 500 : 580;
+      var H = narrow ? R.fill(host, 500, 340, 640) : R.fill(host, 580, 380, 680);
       var m = { top: 20, right: 24, bottom: 30, left: 52 };
       var w = W - m.left - m.right, h = H - m.top - m.bottom;
       var all = data.map(function (d) { return d.nom; }).concat(data.map(function (d) { return d.real; }));
