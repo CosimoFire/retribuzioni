@@ -6,7 +6,8 @@
   // QN usa quattro sfondi. La dataviz si adatta a quello che ha davvero dietro:
   //  1. ?bg=grigio|bianco|nero|notte (o un colore #rrggbb) nell'URL dell'iframe;
   //  2. il colore inviato dallo script del CMS ({sentinel:'radar-qn', type:'theme', theme, bg});
-  //  3. ?app=notte: lo sfondo dell'app, usato solo dove lo script del CMS non c'è (vedi appFallback);
+  //  3. fuori dal sito QN (app, anteprime) lo sfondo "notte" dell'app, senza bisogno di parametri
+  //     (vedi appFallback); ?app=no lo disattiva;
   //  4. altrimenti il tema: ?theme= > messaggio del CMS > prefers-color-scheme.
   // Il tema (testi, griglie, sfumature) si deduce dalla luminosità dello sfondo, così un blocco
   // scuro dentro una pagina chiara (o il contrario) resta leggibile.
@@ -46,22 +47,22 @@
     });
     return dmin <= 18 ? best : null;
   }
-  // Nell'app QN lo script del CMS non gira. L'anteprima con il pulsante "Vedi" risulta chiara anche
-  // sull'app scura: con ?app=notte prende lo sfondo dell'app. Sul sito non cambia niente.
-  var appBg = QN_BG[qs.get("app")] || null;
+  // Nell'app QN lo script del CMS non gira e l'anteprima con il pulsante "Vedi" dichiara il tema chiaro
+  // anche sull'app scura. Perciò, se il grafico non è di sicuro in una pagina del sito aperta nel
+  // browser (o nell'indice su GitHub), prende lo sfondo dell'app.
+  var appBg = qs.get("app") === "no" ? null : (QN_BG[qs.get("app")] || QN_BG.notte);
   var UA = navigator.userAgent || "";
-  var SITI_QN = /(^|\.)(quotidiano\.net|ilrestodelcarlino\.it|lanazione\.it|ilgiorno\.it|iltelegrafolivorno\.it)$/;
+  var SITI = /(^|\.)(quotidiano\.net|ilrestodelcarlino\.it|lanazione\.it|ilgiorno\.it|iltelegrafolivorno\.it|cosimofire\.github\.io|localhost)$/;
   function onSite() {
+    if (window.self === window.top) return false;                      // aperto da solo, non dentro una pagina
+    if (navigator.webdriver || /headless|; wv\)/i.test(UA)) return false;  // anteprima automatica o app Android
     var a = location.ancestorOrigins, urls = [document.referrer];
     for (var i = 0; a && i < a.length; i++) urls.push(a[i]);
-    return urls.some(function (u) { try { return SITI_QN.test(new URL(u).hostname); } catch (e) { return false; } });
+    return urls.some(function (u) { try { return SITI.test(new URL(u).hostname); } catch (e) { return false; } });
   }
   function appFallback() {
-    if (!appBg || msgTheme || msgBg) return null;                      // c'è lo script del CMS: decide lui
-    if (navigator.webdriver || /headless/i.test(UA)) return appBg;     // anteprima generata in automatico
-    if (onSite() && !/; wv\)/.test(UA)) return null;                   // sito aperto nel browser
-    if (navigator.maxTouchPoints > 0 && !(darkMQ && darkMQ.matches)) return null;  // telefono in tema chiaro
-    return appBg;
+    if (urlTheme || msgTheme || msgBg) return null;                    // tema forzato, o c'è lo script del CMS
+    return onSite() ? null : appBg;
   }
   function apply() {
     var rgb = rgbOf(urlBg) || rgbOf(msgBg) || rgbOf(appFallback());

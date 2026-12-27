@@ -23,7 +23,7 @@ Grafico sull’inflazione: retribuzioni 2014-2024 dal documento Inps «Analisi d
 
 ## Snippet per il CMS
 
-Se il CMS non accetta script basta il solo iframe: dentro un iframe il grafico adatta la propria altezza a quella indicata in `height`, senza strisce vuote. `?app=notte` dà lo sfondo scuro all'anteprima dell'app QN e non cambia niente sul sito; `?bg=notte` lo forza ovunque.
+Se il CMS non accetta script basta il solo iframe: dentro un iframe il grafico adatta la propria altezza a quella indicata in `height`, senza strisce vuote. Fuori dal sito QN (app, anteprime, link diretto) lo sfondo è quello scuro dell'app, senza parametri; `?app=no` lo disattiva, `?bg=notte` lo forza ovunque.
 
 Iframe seguito dallo script di `assets/embed.min.js` (inline, una volta per pagina basta):
 
