@@ -6,7 +6,8 @@
   // QN usa quattro sfondi. La dataviz si adatta a quello che ha davvero dietro:
   //  1. ?bg=grigio|bianco|nero|notte (o un colore #rrggbb) nell'URL dell'iframe;
   //  2. il colore inviato dallo script del CMS ({sentinel:'radar-qn', type:'theme', theme, bg});
-  //  3. altrimenti il tema: ?theme= > messaggio del CMS > prefers-color-scheme.
+  //  3. ?app=notte: lo sfondo dell'app, usato solo dove lo script del CMS non c'è (vedi appFallback);
+  //  4. altrimenti il tema: ?theme= > messaggio del CMS > prefers-color-scheme.
   // Il tema (testi, griglie, sfumature) si deduce dalla luminosità dello sfondo, così un blocco
   // scuro dentro una pagina chiara (o il contrario) resta leggibile.
   var root = document.documentElement;
@@ -45,8 +46,25 @@
     });
     return dmin <= 18 ? best : null;
   }
+  // Nell'app QN lo script del CMS non gira. L'anteprima con il pulsante "Vedi" risulta chiara anche
+  // sull'app scura: con ?app=notte prende lo sfondo dell'app. Sul sito non cambia niente.
+  var appBg = QN_BG[qs.get("app")] || null;
+  var UA = navigator.userAgent || "";
+  var SITI_QN = /(^|\.)(quotidiano\.net|ilrestodelcarlino\.it|lanazione\.it|ilgiorno\.it|iltelegrafolivorno\.it)$/;
+  function onSite() {
+    var a = location.ancestorOrigins, urls = [document.referrer];
+    for (var i = 0; a && i < a.length; i++) urls.push(a[i]);
+    return urls.some(function (u) { try { return SITI_QN.test(new URL(u).hostname); } catch (e) { return false; } });
+  }
+  function appFallback() {
+    if (!appBg || msgTheme || msgBg) return null;                      // c'è lo script del CMS: decide lui
+    if (navigator.webdriver || /headless/i.test(UA)) return appBg;     // anteprima generata in automatico
+    if (onSite() && !/; wv\)/.test(UA)) return null;                   // sito aperto nel browser
+    if (navigator.maxTouchPoints > 0 && !(darkMQ && darkMQ.matches)) return null;  // telefono in tema chiaro
+    return appBg;
+  }
   function apply() {
-    var rgb = rgbOf(urlBg) || rgbOf(msgBg);
+    var rgb = rgbOf(urlBg) || rgbOf(msgBg) || rgbOf(appFallback());
     if (rgb && rgb[3] < 0.95) rgb = null;            // sfondo trasparente: non dice niente
     var name = rgb ? qnName(rgb) : null;
     var theme;
