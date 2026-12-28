@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nel 2026 il peso cubano ha perso il 55% sul dollaro – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css"><link rel="stylesheet" href="../assets/cuba.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="../assets/radar.js"></script><script src="../assets/cuba.js"></script><script src="../data/cambio.js"></script></head>
+<body><main class="radar"></main>
+<script>Cuba.img="../img/";(location.protocol==="file:"?Promise.resolve(Radar.parseCSV(window.CUBA_CSV)):Radar.loadCSV("../data/cambio.csv"))
+.then(function(r){Cuba.monta(document.querySelector(".radar"),"cambio",r,"h1",false);}).catch(function(e){Radar.fail(".radar",e);});</script>
+</body></html>
