@@ -310,8 +310,9 @@
         var ln = d3.line().curve(d3.curveMonotoneX).x(function (d) { return x(d.k); }).y(function (d) { return y(d.v); });
         P.slice().reverse().forEach(function (q) {
           var c = q[0] === "Cuba", a = g.append("path").datum(q[1]).attr("d", ln).style("fill", "none").style("stroke", c || o.tratto === q[0] ? "var(--blue)" : "var(--blue-light)").style("stroke-width", c ? 3 : 2), L = a.node().getTotalLength();
-          R.enter(a, phase, function (e) { e.attr("stroke-dasharray", L + " " + L).attr("stroke-dashoffset", L); }, function (e) { e.attr("stroke-dashoffset", 0); });
-          if (o.tratto === q[0] || o.stime && !c) R.enter(a, phase, function () {}, function (e) { e.attr("stroke-dasharray", "5 4").attr("stroke-dashoffset", 0); });
+          // le linee tratteggiate compaiono in dissolvenza, le altre si disegnano da sinistra
+          if (o.tratto === q[0] || o.stime && !c) fade(a.attr("stroke-dasharray", "5 4"), phase);
+          else R.enter(a, phase, function (e) { e.attr("stroke-dasharray", L + " " + L).attr("stroke-dashoffset", L); }, function (e) { e.attr("stroke-dashoffset", 0); });
           if (c && !o.senzaPunti) fade(g.append("g").selectAll("circle").data(q[1]).join("circle").attr("cx", function (d) { return x(d.k); }).attr("cy", function (d) { return y(d.v); }).attr("r", 3.5).style("fill", "var(--blue)").style("stroke", "var(--bg)").style("stroke-width", 1.5), phase, R.DUR * .6);
         });
         if (o.rottura) { var rx = x(o.rottura.x); g.append("line").attr("x1", rx).attr("x2", rx).attr("y1", h * .34).attr("y2", h).style("stroke", "var(--ink-2)"); o.rottura.t.forEach(function (t, i) { g.append("text").attr("class", "tick-label").attr("text-anchor", "end").attr("x", rx - 7).attr("y", h * .62 + i * 16).text(t); }); }
