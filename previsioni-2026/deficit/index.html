@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Errori sul deficit di governo e Commissione – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="../assets/d3.min.js"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; }
+.r-seg button { font: 500 13px/1.2 var(--sans); color: var(--ink); background: none; border: 1px solid var(--grey-light); border-radius: 2px; padding: 0 12px; min-height: 38px; cursor: pointer; }
+.r-seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title"><span>Errori sul deficit,</span><span>prima e dopo il 2014</span></h1>
+    <p class="r-sub" id="sub">Errore medio delle previsioni d’autunno sul deficit italiano dell’anno dopo, in punti di Pil, senza gli anni anomali (2009, 2020, 2022, 2023)</p>
+  </header>
+  <figure class="r-chart" id="chart"></figure>
+  <p class="r-note">Sopra lo zero: deficit previsto più basso di quello poi registrato, cioè previsione ottimista. Sotto lo zero: previsione prudente. Con gli anni anomali l’errore dal 2015 torna positivo e sale a circa un punto per entrambi.</p>
+
+  <footer class="r-foot">
+    <span>Fonte: Ufficio parlamentare di bilancio, Nota di lavoro 2/2026, tab. 2</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  // Nel riquadro del CMS l’altezza è fissa: il disegno prende lo spazio che resta.
+  function alt(host, n, min, max) { return Radar.fill ? Radar.fill(host, n, min, max) : n; }
+  var R = Radar, fmt = R.fmt;
+  function seg(v) { return (v > 0 ? "+" : "") + fmt(v, 2); }
+  R.loadCSV("../data/deficit-upb.csv").then(function (rows) {
+    var data = rows.map(function (r) { return { p: r["Periodo"], e: r["Previsore"], v: R.num(r["Errore medio"]), a: R.num(r["Errore medio assoluto"]), vt: R.num(r["Errore medio con anni anomali"]), at: R.num(r["Errore medio assoluto con anni anomali"]) }; });
+    var host = document.getElementById("chart"), tip = R.tooltip(host), clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W), m = { top: 22, right: 0, bottom: 34, left: 0 }, H = alt(host, 330, 250, 640), w = W, h = H - m.top - m.bottom;
+      var x = d3.scaleBand().domain(["2000-2014", "2015-2025"]).range([0, w]).paddingInner(0.2).paddingOuter(0.06), x1 = d3.scaleBand().domain(["Governo", "Commissione europea"]).range([0, x.bandwidth()]).padding(0.08);
+      var y = d3.scaleLinear().domain([-0.42, 0.72]).range([h, 0]);
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img").attr("aria-label", data.map(function (d) { return d.e + " " + d.p + ": " + seg(d.v); }).join("; "));
+      svg.append("title").text("Errore medio sul deficit, punti di Pil");
+      var g = svg.append("g").attr("transform", "translate(0," + m.top + ")");
+      var gb = g.append("g").selectAll("g").data(data).join("g").attr("class", "mark").attr("transform", function (d) { return "translate(" + (x(d.p) + x1(d.e)) + ",0)"; });
+      var b = gb.append("rect").attr("width", x1.bandwidth()).attr("rx", 2).style("fill", function (d) { return d.e === "Governo" ? "var(--blue)" : "var(--grey-4)"; });
+      R.enter(b, phase, function (q) { q.attr("y", y(0)).attr("height", 0); }, function (q) { q.attr("y", function (d) { return y(Math.max(0, d.v)); }).attr("height", function (d) { return Math.abs(y(d.v) - y(0)); }); });
+      gb.append("text").attr("class", "val-label").style("font-size", "15px").attr("x", x1.bandwidth() / 2).attr("text-anchor", "middle").attr("y", function (d) { return d.v > 0 ? y(d.v) - 8 : y(d.v) + 18; }).text(function (d) { return seg(d.v); });
+      gb.append("text").attr("class", "series-label--sub").attr("x", x1.bandwidth() / 2).attr("text-anchor", "middle").attr("y", function (d) { return d.v > 0 ? y(0) + 17 : y(0) - 8; }).text(function (d) { return narrow && d.e !== "Governo" ? "Comm. Ue" : d.e; });
+      g.append("line").attr("class", "baseline").attr("x2", w).attr("y1", Math.round(y(0)) + 0.5).attr("y2", Math.round(y(0)) + 0.5);
+      g.append("g").selectAll("text").data(x.domain()).join("text").attr("class", "series-label").attr("x", function (d) { return x(d) + x.bandwidth() / 2; }).attr("y", h + 26).attr("text-anchor", "middle").text(function (d) { return d; });
+      clear = function () { gb.classed("is-dimmed", false); };
+      gb.append("rect").attr("class", "hit").attr("width", x1.bandwidth()).attr("height", h).on("pointermove pointerdown", function (e, d) {
+        gb.classed("is-dimmed", function (p) { return p !== d; }); var p = d3.pointer(e, host);
+        tip.show(R.tipHTML({ title: d.e + ", " + d.p, value: seg(d.v), unit: "punti di Pil", rows: [["Errore medio assoluto", fmt(d.a, 2)], ["Con gli anni anomali", seg(d.vt)]] }), p[0], p[1]);
+      }).on("pointerleave", function (e) { if (e.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

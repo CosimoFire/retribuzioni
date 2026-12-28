@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le previsioni economiche dell’Fmi, Paese per Paese – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="../assets/d3.min.js"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; }
+.r-seg button { font: 500 13px/1.2 var(--sans); color: var(--ink); background: none; border: 1px solid var(--grey-light); border-radius: 2px; padding: 0 12px; min-height: 38px; cursor: pointer; }
+.r-seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.r-seg { gap: 6px; }
+@media (max-width: 519px) { #ind button { padding: 0 9px; min-height: 36px; } }
+.def { margin: 16px 0 0; padding: 16px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.def h2 { font: 600 16px/1.3 var(--sans); margin: 0 0 4px; }
+.def p { font-size: 14px; line-height: 1.45; color: var(--ink-2); margin: 0; max-width: 64ch; } .def #cap { color: var(--ink); margin-top: 6px; }
+.passo { font-size: 13px; font-weight: 600; margin: 20px 0 8px; } .passo span { font-weight: 400; color: var(--ink-2); }
+.passo--1 { font-size: 15px; } .passo--1 + .r-seg { margin-top: 0; }
+.riga { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.riga .r-seg { margin: 0; }
+.cerca { position: relative; flex: 1 1 200px; }
+.cerca input { width: 100%; font: 500 16px/1.2 var(--sans); color: var(--ink); background: var(--tip-bg); border: 1px solid var(--grey-light); border-radius: 2px; min-height: 38px; padding: 0 10px; }
+.sugg { position: absolute; z-index: 9; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 0; list-style: none; background: var(--tip-bg); border: 1px solid var(--grey-light); border-radius: 2px; }
+.sugg:empty { display: none; }
+.sugg li { padding: 9px 10px; font-size: 14px; cursor: pointer; }
+.sugg li[aria-selected="true"], .sugg li:hover { background: var(--grey-5); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.chip { display: inline-flex; border: 1px solid var(--grey-light); border-radius: 2px; }
+.chip button { font: 500 13px/1 var(--sans); color: var(--ink); background: none; border: 0; min-height: 34px; padding: 0 4px 0 10px; cursor: pointer; }
+.chip .x { padding: 0 9px 0 5px; color: var(--ink-2); font-size: 15px; }
+.chip.a, .chip.b { color: var(--on-dark); } .chip.a { background: var(--red); border-color: var(--red); } .chip.b { background: var(--blue); border-color: var(--blue); }
+.chip.a button, .chip.b button { color: inherit; font-weight: 600; } .chip.a button { padding-right: 10px; cursor: default; }
+.conf { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 4px 28px; align-items: start; margin: 22px 0 0; font-variant-numeric: tabular-nums; }
+.conf div span { display: block; font-size: 13px; color: var(--ink-2); } .conf div b { display: block; font-size: clamp(24px, 6.4vw, 34px); line-height: 1.1; letter-spacing: -0.02em; }
+.conf .anno { grid-column: 1 / -1; font-size: 14px; font-weight: 600; }
+.conf .a b { color: var(--red); } .conf .b b { color: var(--blue); }
+@media (max-width: 519px) { .conf { gap: 4px 18px; } .cerca { flex: 1 1 96px; } .sugg { left: auto; min-width: 210px; } .chips { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding: 0 16px 4px 0; scrollbar-width: none; } .chip { flex: none; } }
+#cursore { margin: 14px 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; color: var(--ink-2); }
+#cursore[hidden] { display: none; } #cursore input { width: 100%; height: 30px; accent-color: var(--ink); margin: 0; cursor: pointer; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title"><span>E nei prossimi anni?</span></h1>
+    <p class="r-sub" id="sub">Il confronto, dati dal 2010 e previsioni fino al 2031, stime fatte a ottobre 2026</p>
+  </header>
+  <p class="passo passo--1" id="scegli">Scegli l’indicatore e confronta i Paesi</p>
+  <div class="r-seg" id="ind" role="group" aria-labelledby="scegli"></div>
+  <section class="def" aria-live="polite">
+    <h2 id="dn"></h2><p id="dd"></p><p id="cap"></p>
+  </section>
+  <p class="passo"><span>Tocca un Paese per confrontarlo con l’Italia</span></p>
+  <div class="riga"><div class="r-seg" id="pre" role="group" aria-label="Gruppi di Paesi"></div>
+    <div class="cerca"><input id="q" type="text" autocomplete="off" placeholder="Aggiungi un Paese" aria-label="Aggiungi un Paese" role="combobox" aria-expanded="false" aria-controls="sugg"><ul class="sugg" id="sugg" role="listbox"></ul></div></div>
+  <div class="chips" id="chips"></div>
+  <div class="conf" id="conf"></div>
+  <div class="riga" style="margin-top:20px"><div class="r-seg" id="vista" role="group" aria-label="Tipo di grafico"></div></div>
+  <div id="cursore"><label for="anno">Anno</label><input id="anno" type="range" max="2031" step="1"><output id="annov"></output></div>
+  <figure class="r-chart" id="chart" style="margin-top:16px"><p class="r-chart__sub" id="hs"></p></figure>
+  <div class="r-seg" id="per" role="group" aria-label="Periodo"></div>
+  <p class="r-note" id="nota"></p>
+  <p class="r-note"><b style="color:var(--ink)">Come nascono le previsioni.</b> Ogni squadra dell’Fmi stima il Paese che segue, di norma partendo dai bilanci annunciati dai governi. Poi il Fondo somma i Paesi e corregge le stime finché sono coerenti con il quadro mondiale.</p>
+
+  <footer class="r-foot">
+    <span>Fonte: Fondo monetario internazionale, World Economic Outlook, ottobre 2026 (dati del DataMapper)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  // Nel riquadro del CMS l’altezza è fissa: il disegno prende lo spazio che resta.
+  function alt(host, n, min, max) { return Radar.fill ? Radar.fill(host, n, min, max) : n; }
+  var R = Radar, fmt = R.fmt, MAX = 8, IT = "ITA";
+  // codice, pulsante, unità sull’asse, decimali, simbolo, unità della differenza, definizione, esempio sull’Italia
+  var IND = [
+    ["NGDP_RPCH", "Crescita del Pil", "Variazione sull’anno prima, in per cento", 1, "%", "punti", "Di quanto aumenta in un anno il valore di tutto ciò che un Paese produce, tolto l’aumento dei prezzi. Sotto lo zero l’economia si restringe.", function (v) { return "Per l’Italia nel 2027 l’Fmi prevede " + (v > 0 ? "+" : "") + fmt(v, 1) + "%."; }],
+    ["PCPIPCH", "Inflazione", "Variazione media annua dei prezzi al consumo, in per cento", 1, "%", "punti", "Di quanto aumentano in media, in un anno, i prezzi di quello che comprano le famiglie.", function (v) { return "In Italia una spesa da 100 euro nel 2026 ne costerebbe " + fmt(100 + v, 1) + " nel 2027."; }],
+    ["LUR", "Disoccupazione", "Disoccupati ogni 100 persone che lavorano o cercano lavoro", 1, "%", "punti", "Quante persone cercano un lavoro e non lo trovano, ogni 100 che lavorano o lo cercano. Chi ha smesso di cercarlo non è contato.", function (v) { return "In Italia nel 2027 sarebbero " + fmt(v, 1) + " su 100."; }],
+    ["GGXCNL_NGDP", "Deficit pubblico", "Entrate meno spese pubbliche, in per cento del Pil: sotto lo zero è un deficit", 1, "%", "punti", "La differenza fra quanto Stato ed enti pubblici incassano e quanto spendono in un anno, in rapporto al Pil. Sotto lo zero c’è un deficit, sopra un avanzo.", function (v) { return "Nel 2027 l’Italia " + (v < 0 ? "spenderebbe più di quanto incassa: " : "incasserebbe più di quanto spende: ") + fmt(Math.abs(v), 1) + " euro ogni 100 di Pil."; }],
+    ["GGXWDG_NGDP", "Debito pubblico", "Debito pubblico lordo, in per cento del Pil", 1, "%", "punti", "Quanto devono in tutto Stato ed enti pubblici, sommando i deficit accumulati negli anni, in rapporto a quello che il Paese produce in un anno.", function (v) { return "Nel 2027 il debito italiano sarebbe di " + fmt(v, 1) + " euro ogni 100 di Pil."; }],
+    ["BCA_NGDPD", "Conti con l’estero", "Saldo delle partite correnti, in per cento del Pil", 1, "%", "punti", "La differenza fra quanto un Paese incassa dal resto del mondo e quanto gli paga, fra scambi, redditi e trasferimenti, in rapporto al Pil.", function (v) { return "Nel 2027 l’Italia " + (v < 0 ? "pagherebbe all’estero più di quanto incassa: " : "incasserebbe dall’estero più di quanto paga: ") + fmt(Math.abs(v), 1) + " euro ogni 100 di Pil."; }],
+    ["NGDPDPC", "Pil per abitante", "In dollari correnti", 0, "", "dollari", "Il Pil diviso per il numero di abitanti, in dollari. Dice quanto si produce a testa, non quanto si guadagna, e cambia anche con il cambio euro-dollaro.", function (v) { return "In Italia nel 2027 sarebbero " + fmt(v, 0) + " dollari a testa."; }]];
+  var PRE = [["G7", [IT, "DEU", "FRA", "GBR", "USA", "JPN", "CAN"], "DEU"], ["Europa", [IT, "DEU", "FRA", "ESP", "NLD", "POL"], "ESP"], ["Mondo", [IT, "G163", "USA", "CHN", "IND", "G001"], "G163"]];
+  var st = { ind: "NGDP_RPCH", sel: PRE[0][1].slice(), b: "DEU", da: 2022, y: 2027, v: "linee" }, ULT = 2025, FIN = 2031, W0 = 0, agg = function () {};
+  R.loadCSV("../data/previsioni-fmi.csv").then(function (rows) {
+    var nomi = {}, D = {};
+    rows.forEach(function (r) {
+      nomi[r["Codice"]] = r["Paese"]; var o = {};
+      Object.keys(r).forEach(function (k) { if (/^\d{4}$/.test(k)) o[k] = R.num(r[k]); });
+      (D[r["Indicatore"]] = D[r["Indicatore"]] || {})[r["Codice"]] = o;
+    });
+    var tutti = Object.keys(nomi).sort(function (a, b) { return nomi[a].localeCompare(nomi[b], "it"); });
+    function colore(c) { return c === IT ? "var(--red)" : c === st.b ? "var(--blue)" : "var(--grey-4)"; }
+    function val(c, y) { var o = (D[st.ind] || {})[c]; return o && o[y] != null ? o[y] : null; }
+    function info() { return IND.filter(function (d) { return d[0] === st.ind; })[0]; }
+    function f(v) { return v == null ? "n.d." : fmt(v, info()[3]) + info()[4]; }
+    // Se per il Paese a confronto il Fondo non pubblica l’indicatore, passa al primo che ce l’ha.
+    function riserva() { if (st.b && val(st.b, 2027) == null) st.b = st.sel.filter(function (c) { return c !== IT && val(c, 2027) != null; })[0] || st.b; }
+    function bottoni(id, dati, testo, fai) { return d3.select(id).selectAll("button").data(dati).join("button").attr("type", "button").text(testo).on("click", function (e, d) { fai(d); tutto(); }); }
+    var bi = bottoni("#ind", IND, function (d) { return d[1]; }, function (d) { st.ind = d[0]; riserva(); });
+    var pre = bottoni("#pre", PRE, function (d) { return d[0]; }, function (d) { st.sel = d[1].slice(); st.b = d[2]; riserva(); });
+    var per = bottoni("#per", [[2022, "Dal 2022"], [2010, "Dal 2010"]], function (d) { return d[1]; }, function (d) { st.da = d[0]; st.y = Math.max(st.y, st.da); });
+    var vis = bottoni("#vista", [["linee", "Andamento"], ["barre", "Classifica per anno"]], function (d) { return d[1]; }, function (d) { st.v = d[0]; });
+    d3.select("#anno").on("input", function () { st.y = +this.value; confronto(); agg(250); });
+    // ricerca
+    if (innerWidth < 520) document.getElementById("q").placeholder = "Aggiungi";
+    var q = document.getElementById("q"), ul = d3.select("#sugg"), trov = [], att = 0;
+    function piano(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+    function cerca() {
+      var s = piano(q.value.trim());
+      trov = !s ? [] : tutti.filter(function (c) { return st.sel.indexOf(c) < 0 && piano(nomi[c]).indexOf(s) >= 0; }).sort(function (a, b) { return (piano(nomi[a]).indexOf(s) > 0) - (piano(nomi[b]).indexOf(s) > 0); }).slice(0, 6);
+      att = 0; mostra();
+    }
+    function mostra() {
+      q.setAttribute("aria-expanded", String(trov.length > 0));
+      ul.selectAll("li").data(trov, String).join("li").attr("role", "option").attr("aria-selected", function (d, i) { return String(i === att); }).text(function (d) { return nomi[d]; }).on("pointerdown", function (e, d) { e.preventDefault(); metti(d); });
+    }
+    function metti(c) { if (!c) return; if (st.sel.length >= MAX) st.sel.pop(); st.sel.push(c); st.b = c; q.value = ""; trov = []; mostra(); tutto(); }
+    q.addEventListener("input", cerca);
+    q.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") { att = Math.min(att + 1, trov.length - 1); mostra(); e.preventDefault(); }
+      else if (e.key === "ArrowUp") { att = Math.max(att - 1, 0); mostra(); e.preventDefault(); }
+      else if (e.key === "Enter") { metti(trov[att]); e.preventDefault(); }
+      else if (e.key === "Escape") { trov = []; mostra(); }
+    });
+    q.addEventListener("blur", function () { trov = []; mostra(); });
+    function confronta(c) { if (c && c !== IT && c !== st.b) { st.b = c; tutto(); } }
+    // Definizione ed esempio: sempre l’Italia nel 2027.
+    function definizione() { var i = info(); d3.select("#dn").text(i[1]); d3.select("#dd").text(i[6]); d3.select("#cap").text(i[7](val(IT, 2027))); }
+    function confronto() {
+      var i = info(), a = val(IT, st.y), b = st.b ? val(st.b, st.y) : null, k = d3.select("#conf"), df = a != null && b != null ? a - b : null;
+      var t = [["anno", (st.y > ULT ? "Previsione per il " : "Nel ") + st.y, null], ["a", nomi[IT], f(a)]];
+      if (st.b) { t.push(["b", nomi[st.b], f(b)]); t.push(["d", "Differenza", df == null ? "n.d." : (df > 0 ? "+" : "") + fmt(df, i[3])]); }
+      k.selectAll("div").data(t).join("div").attr("class", function (d) { return d[0]; }).html("").each(function (d) {
+        var e = d3.select(this); if (d[2] == null) { e.text(d[1]); return; }
+        e.append("span").text(d[1]); var n = e.append("b").text(d[2]); if (d[0] === "d" && df != null) n.append("small").style("font-size", "14px").style("font-weight", 500).style("letter-spacing", 0).text(" " + i[5]);
+      });
+      d3.select("#anno").attr("min", st.da).property("value", st.y).attr("aria-valuetext", st.y); d3.select("#annov").text(st.y);
+    }
+    var host = document.getElementById("chart"), tip = R.tooltip(host);
+    R.dismissOutside(host, function () { tip.hide(); });
+    var cv = document.createElement("canvas").getContext("2d");
+    function dati() { return st.sel.map(function (c) { return { c: c, n: nomi[c], p: d3.range(st.da, FIN + 1).map(function (y) { return { y: y, v: val(c, y) }; }).filter(function (d) { return d.v != null; }) }; }).filter(function (s) { return s.p.length; }); }
+    function peso(c) { return c === IT ? 2 : c === st.b ? 1 : 0; }
+    function draw(W, phase) {
+      W0 = W; var N = R.isNarrow(W), i = info(), dec = i[3], serie = dati();
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("role", "img").attr("aria-label", i[1] + " nel " + st.y + ": " + st.sel.map(function (c) { return nomi[c] + " " + f(val(c, st.y)); }).join(", "));
+      svg.append("title").text(i[1] + ", dati e previsioni Fmi");
+      if (!serie.length) { svg.attr("height", 40).append("text").attr("class", "tick-label").attr("y", 20).text("Il Fondo non pubblica questo dato per i Paesi scelti."); agg = function () {}; return; }
+      cv.font = "600 " + (N ? 12 : 13) + "px 'Libre Franklin', Arial, sans-serif";
+      var largo = d3.max(serie, function (s) { return cv.measureText(s.n).width; }), taglia = function (n, lw) { while (cv.measureText(n).width > lw && n.length > 4) n = n.slice(0, -2).trim() + "…"; return n; };
+      var ex = d3.extent(serie.flatMap(function (s) { return s.p; }), function (d) { return d.v; });
+      (st.v === "barre" ? barre : linee)(svg, W, N, i, dec, serie, largo, taglia, ex, phase);
+    }
+    function linee(svg, W, N, i, dec, serie, largo, taglia, ex, phase) {
+      var lw = Math.min(N ? 96 : 150, largo + 4), m = { top: 26, right: lw + 12, bottom: 28, left: dec ? 34 : 50 }, H = alt(host, N ? 340 : 390, 200, 640), w = W - m.left - m.right, h = H - m.top - m.bottom;
+      svg.attr("height", H); var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      if (ex[0] > 0 && ex[0] < ex[1] - ex[0]) ex[0] = 0; if (ex[1] < 0) ex[1] = 0;
+      var x = d3.scaleLinear().domain([st.da, FIN]).range([0, w]), y = d3.scaleLinear().domain(ex).range([h, 0]).nice(5), yt = y.ticks(5), xf = (x(ULT) + x(ULT + 1)) / 2;
+      g.append("rect").attr("x", xf).attr("width", w - xf).attr("height", h).style("fill", "var(--grey-5)").style("opacity", 0.3);
+      g.append("g").attr("class", "grid").selectAll("line").data(yt).join("line").attr("x2", w).attr("y1", function (d) { return Math.round(y(d)) + 0.5; }).attr("y2", function (d) { return Math.round(y(d)) + 0.5; }).attr("class", function (d) { return d === 0 ? "baseline" : null; });
+      g.append("g").selectAll("text").data(yt).join("text").attr("class", "tick-label").attr("x", -8).attr("y", y).attr("dy", "0.35em").attr("text-anchor", "end").text(function (d) { return fmt(d, d % 1 ? 1 : 0); });
+      var anni = d3.range(st.da, FIN + 1).filter(function (d) { return st.da === 2022 ? !N || (d - 2022) % 3 === 0 : (d - 2010) % (N ? 7 : 3) === 0; });
+      g.append("g").selectAll("text").data(anni).join("text").attr("class", "tick-label").attr("x", x).attr("y", h + 20).attr("text-anchor", "middle").text(function (d) { return d; });
+      var line = d3.line().curve(d3.curveMonotoneX).x(function (d) { return x(d.y); }).y(function (d) { return y(d.v); });
+      var id = "k" + Math.random().toString(36).slice(2, 7), df = svg.append("defs");
+      df.append("clipPath").attr("id", id + "a").append("rect").attr("x", -4).attr("y", -20).attr("width", x(ULT) + 4).attr("height", h + 40);
+      df.append("clipPath").attr("id", id + "b").append("rect").attr("x", x(ULT)).attr("y", -20).attr("width", w - x(ULT) + 6).attr("height", h + 40);
+      serie.sort(function (a, b) { return peso(a.c) - peso(b.c); });
+      var gs = g.append("g").selectAll("g").data(serie).join("g").attr("class", "mark");
+      ["a", "b"].forEach(function (z) {
+        gs.append("path").attr("d", function (s) { return line(s.p); }).attr("clip-path", "url(#" + id + z + ")").style("fill", "none").style("stroke", function (s) { return colore(s.c); })
+          .attr("stroke-width", function (s) { return peso(s.c) ? 3 : 1.75; }).attr("stroke-dasharray", z === "b" ? "5 4" : null).attr("stroke-linecap", z === "b" ? "butt" : "round");
+      });
+      var lab = serie.map(function (s) { var u = s.p[s.p.length - 1]; return { c: s.c, s: s, y0: y(u.v), y: y(u.v), x: x(u.y) }; }).sort(function (a, b) { return a.y - b.y; }), gap = N ? 16 : 17, k;
+      for (var it = 0; it < 60; it++) for (k = 1; k < lab.length; k++) { var ov = gap - (lab[k].y - lab[k - 1].y); if (ov > 0) { lab[k].y += ov / 2; lab[k - 1].y -= ov / 2; } }
+      var over = d3.max(lab, function (l) { return l.y; }) - h; if (over > 0) for (k = lab.length - 1; k >= 0; k--) lab[k].y = Math.min(lab[k].y, h - (lab.length - 1 - k) * gap);
+      var tl = g.append("g").selectAll("g").data(lab).join("g").attr("class", "mark").style("cursor", "pointer").on("click", function (e, l) { confronta(l.c); });
+      tl.append("rect").attr("x", w + 8).attr("y", function (l) { return l.y - gap / 2; }).attr("width", lw + 4).attr("height", gap).style("fill", "transparent");
+      tl.append("line").attr("x1", function (l) { return l.x + 2; }).attr("x2", w + 8).attr("y1", function (l) { return l.y0; }).attr("y2", function (l) { return l.y; }).style("stroke", function (l) { return colore(l.c); }).attr("stroke-width", 0.75);
+      tl.append("text").attr("class", "series-label").style("font-size", N ? "12px" : "13px").attr("x", w + 11).attr("y", function (l) { return l.y; }).attr("dy", "0.35em").style("fill", function (l) { return peso(l.c) ? colore(l.c) : "var(--ink-2)"; }).style("font-weight", function (l) { return peso(l.c) ? 700 : 500; }).text(function (l) { return taglia(l.s.n, lw); });
+      tl.on("pointerenter", function (e, l) { if (e.pointerType === "mouse") g.selectAll(".mark").classed("is-dimmed", function (d) { return d.c !== l.c; }); }).on("pointerleave", function () { g.selectAll(".mark").classed("is-dimmed", false); });
+      if (phase === "pre") g.selectAll(".mark").style("opacity", 0); else if (phase === "play") g.selectAll(".mark").style("opacity", 0).transition().duration(R.DUR).style("opacity", 1).on("end", function () { d3.select(this).style("opacity", null); });
+      // La riga verticale resta sull’anno scelto e comanda i numeri del confronto.
+      var cross = g.append("line").attr("class", "crosshair").attr("y1", -6).attr("y2", h), et = g.append("text").attr("class", "val-label").attr("y", -12).attr("text-anchor", "middle"), dots = g.append("g");
+      agg = function () {
+        var a = Math.max(st.da, st.y), v = serie.map(function (s) { return { c: s.c, v: val(s.c, a) }; }).filter(function (d) { return d.v != null; });
+        cross.attr("x1", x(a)).attr("x2", x(a)); et.attr("x", x(a)).text(a + (a > ULT ? (N ? "" : ", previsione") : ""));
+        dots.selectAll("circle").data(v, function (d) { return d.c; }).join("circle").attr("cx", x(a)).attr("cy", function (d) { return y(d.v); }).attr("r", function (d) { return peso(d.c) ? 5 : 3.5; }).style("fill", function (d) { return colore(d.c); }).style("stroke", "var(--bg)");
+        return v;
+      };
+      agg();
+      g.append("rect").attr("class", "hit").attr("y", -m.top).attr("width", w + 6).attr("height", h + m.top).style("touch-action", "pan-y").on("pointermove pointerdown", function (e) {
+        var p = d3.pointer(e, g.node()); st.y = Math.max(st.da, Math.min(FIN, Math.round(x.invert(p[0])))); confronto();
+        var v = agg().sort(function (a, b) { return b.v - a.v; });
+        tip.show(R.tipHTML({ title: st.y + (st.y > ULT ? ", previsione" : ""), rows: v.map(function (d) { return [nomi[d.c], f(d.v)]; }) }), x(st.y) + m.left, host.querySelector("svg").offsetTop + 60 || 60);
+        if (e.type === "pointerdown") { var q = d3.least(serie.filter(function (s) { return s.c !== IT && val(s.c, st.y) != null; }), function (s) { return Math.abs(y(val(s.c, st.y)) - p[1]); }); if (q && Math.abs(y(val(q.c, st.y)) - p[1]) < 12) confronta(q.c); }
+      }).on("pointerleave", function (e) { if (e.pointerType === "mouse") tip.hide(); });
+    }
+    function barre(svg, W, N, i, dec, serie, largo, taglia, ex, phase) {
+      var L = Math.min(N ? 112 : 170, largo + 12), m = { top: 6, bottom: 6 }, n = serie.length, H = alt(host, 12 + n * 34, 12 + n * 22, 12 + n * 86), rh = (H - 12) / n, bh = Math.min(30, rh - 12), lv = dec ? 46 : 58, neg = ex[0] < 0 ? lv : 0, x = d3.scaleLinear().domain([Math.min(0, ex[0]), Math.max(0, ex[1])]).range([L + neg, W - (ex[1] > 0 ? lv : 4)]), z = x(0);
+      svg.attr("height", H); var g = svg.append("g").attr("transform", "translate(0," + m.top + ")");
+      var r = g.selectAll("g").data(serie, function (s) { return s.c; }).join("g").attr("class", "mark").style("cursor", "pointer").on("click", function (e, s) { confronta(s.c); });
+      r.append("rect").attr("width", W).attr("height", rh).style("fill", "transparent");
+      r.append("text").attr("class", "series-label").style("font-size", N ? "12px" : "13px").attr("y", rh / 2).attr("dy", "0.35em").style("fill", function (s) { return peso(s.c) ? colore(s.c) : "var(--ink)"; }).style("font-weight", function (s) { return peso(s.c) ? 700 : 500; }).text(function (s) { return taglia(s.n, L - 8); });
+      var bar = r.append("rect").attr("y", (rh - bh) / 2).attr("height", bh).attr("rx", 2).attr("x", z).attr("width", 0).style("fill", function (s) { return colore(s.c); }), tx = r.append("text").attr("class", "val-label").style("font-size", "13px").attr("y", rh / 2).attr("dy", "0.35em").attr("x", z);
+      g.append("line").attr("class", "baseline").attr("x1", z).attr("x2", z).attr("y2", serie.length * rh);
+      agg = function (ms) {
+        var o = serie.slice().sort(function (a, b) { var p = val(a.c, st.y), q = val(b.c, st.y); return (q == null ? -1e9 : q) - (p == null ? -1e9 : p); }), pos = {}; o.forEach(function (s, k) { pos[s.c] = k; });
+        var T = function (s) { return ms && !matchMedia("(prefers-reduced-motion: reduce)").matches ? s.transition().duration(ms) : s; };
+        T(r).attr("transform", function (s) { return "translate(0," + pos[s.c] * rh + ")"; });
+        T(bar).attr("x", function (s) { return Math.min(z, x(val(s.c, st.y) || 0)); }).attr("width", function (s) { return Math.abs(x(val(s.c, st.y) || 0) - z); });
+        tx.text(function (s) { return f(val(s.c, st.y)); }).attr("text-anchor", function (s) { return val(s.c, st.y) < 0 ? "end" : "start"; });
+        T(tx).attr("x", function (s) { var v = val(s.c, st.y); return x(v || 0) + (v < 0 ? -6 : 6); });
+      };
+      agg(0);
+    }
+    function testo() {
+      var i = info(); d3.select("#hs").text(i[2]);
+      bi.attr("aria-pressed", function (d) { return String(d[0] === st.ind); });
+      pre.attr("aria-pressed", function (d) { return String(d[1].slice().sort().join() === st.sel.slice().sort().join()); });
+      per.attr("aria-pressed", function (d) { return String(d[0] === st.da); }); vis.attr("aria-pressed", function (d) { return String(d[0] === st.v); });
+      d3.select("#cursore").attr("hidden", st.v === "barre" ? null : "");
+      d3.select("#nota").text(st.v === "barre" ? "Sposta il cursore per cambiare anno. Dal 2026 sono previsioni; per alcuni Paesi anche il 2025 è ancora una stima. n.d.: dato non pubblicato dal Fondo." : "Linea piena: dati. Tratteggiata: previsioni, dal 2026. Per alcuni Paesi anche il 2025 è ancora una stima. Passa sul grafico, o toccalo, per cambiare anno.");
+      d3.select("#chips").selectAll("span.chip").data(st.sel, String).join(function (en) { var s = en.append("span"); s.append("button").attr("type", "button").attr("class", "n"); s.filter(function (c) { return c !== IT; }).append("button").attr("type", "button").attr("class", "x").text("×"); return s; }).order()
+        .attr("class", function (c) { return "chip" + (c === IT ? " a" : c === st.b ? " b" : ""); }).each(function (c) {
+          var s = d3.select(this); s.select(".n").text(nomi[c]).attr("aria-pressed", String(c === st.b)).on("click", function () { confronta(c); });
+          s.select(".x").attr("aria-label", "Togli " + nomi[c]).on("click", function () { st.sel = st.sel.filter(function (k) { return k !== c; }); if (st.b === c) st.b = st.sel.filter(function (k) { return k !== IT; })[0] || null; tutto(); });
+        });
+      definizione(); confronto();
+    }
+    function tutto() { tip.hide(); testo(); draw(W0, "static"); R.scheduleHeight(); }
+    testo();
+    R.responsive(host, function (W, phase) { draw(W, phase); });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

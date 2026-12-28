@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Errore medio delle previsioni sul Pil italiano – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="../assets/d3.min.js"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; }
+.r-seg button { font: 500 13px/1.2 var(--sans); color: var(--ink); background: none; border: 1px solid var(--grey-light); border-radius: 2px; padding: 0 12px; min-height: 38px; cursor: pointer; }
+.r-seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title"><span>Previsioni sul Pil,</span><span>di quanto hanno sbagliato</span></h1>
+    <p class="r-sub" id="sub">Errore medio sulla crescita dell’anno dopo: previsione d’autunno meno crescita effettiva, in punti percentuali</p>
+  </header>
+  <div class="r-seg" id="seg" role="group" aria-label="Scegli il periodo"></div>
+  <figure class="r-chart" id="chart" style="margin-top:20px"></figure>
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: ministero dell’Economia, Istat, Commissione europea, Fmi, Ocse, Banca d’Italia, Upb, Centro Studi Confindustria</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  // Nel riquadro del CMS l’altezza è fissa: il disegno prende lo spazio che resta.
+  function alt(host, n, min, max) { return Radar.fill ? Radar.fill(host, n, min, max) : n; }
+  var R = Radar, fmt = R.fmt, seg = function (v, k) { return (Math.round(v * Math.pow(10, k)) > 0 ? "+" : "") + fmt(v, k); };
+  R.loadCSV("../data/errori-per-anno.csv").then(function (rows) {
+    var data = rows.map(function (r) { return { s: r["Serie"], e: r["Previsore"], t: +r["Anno"], v: R.num(r["Errore"]), con: r["Verificato con"] }; });
+    var viste = [
+      { k: "Dal 1999", n: "Enti internazionali (dal 1999)", nota: "21 anni fra il 1999 e il 2025, senza gli anni di crisi (2008-09, 2012-13, 2020-21). Per l’Fmi fino al 2006 la crescita effettiva è quella dell’edizione di aprile 2008, già rivista. Il governo è verificato con la prima stima di Istat, gli altri con il dato che pubblicano loro stessi." },
+      { k: "Dal 2014", n: "Enti italiani (dal 2014)", senza: ["Commissione europea", "Fmi", "Ocse"], nota: "10 anni fra il 2014 e il 2025, senza 2020 e 2021. L’Upb ne ha 6, dal 2018: la sua media non è del tutto confrontabile. Parte dei valori di Confindustria viene da stampa e sintesi. Tutti sono verificati con la prima stima di Istat, tranne la Banca d’Italia, che ha un dato proprio." }
+    ];
+    viste.forEach(function (q) {
+      q.d = d3.groups(data.filter(function (d) { return d.s.indexOf(q.k) === 0 && (q.senza || []).indexOf(d.e) < 0; }), function (d) { return d.e; }).map(function (g) {
+        return { e: g[0], n: g[1].length, m: d3.mean(g[1], function (d) { return d.v; }), alte: g[1].filter(function (d) { return d.v > 0.0499; }).length, max: d3.greatest(g[1], function (d) { return Math.abs(d.v); }), con: g[1][0].con };
+      }).sort(function (a, z) { return z.m - a.m; });
+      q.anni = d3.max(q.d, function (d) { return d.n; });
+    });
+    var top = d3.max(viste, function (q) { return d3.max(q.d, function (d) { return d.m; }); });
+    var cur = viste[0], host = document.getElementById("chart"), tip = R.tooltip(host), clear = function () {}, W0 = 0;
+    var b = d3.select("#seg").selectAll("button").data(viste).join("button").attr("type", "button").text(function (q) { return q.n; })
+      .on("click", function (e, q) { cur = q; upd(); tip.hide(); draw(W0, "play"); });
+    function upd() { b.attr("aria-pressed", function (q) { return q === cur; }); d3.select("#nota").text(cur.nota); }
+    upd();
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    function draw(W, phase) {
+      W0 = W;
+      var N = R.isNarrow(W), L = N ? 142 : 156, n = cur.d.length, H = alt(host, n * (N ? 38 : 42), n * 34, n * 96), rh = H / n, bh = Math.min(44, Math.round(rh * 0.62)), x = d3.scaleLinear().domain([0, top]).range([0, W - L - 52]);
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Errore medio in punti percentuali. " + cur.d.map(function (d) { return d.e + " " + seg(d.m, 1); }).join(", ") + ".");
+      svg.append("title").text("Errore medio delle previsioni sul Pil, per previsore");
+      var r = svg.selectAll("g").data(cur.d).join("g").attr("class", "mark").attr("transform", function (d, i) { return "translate(0," + i * rh + ")"; });
+      var forte = function (d) { return d.e === "Governo"; };
+      r.append("text").attr("class", "series-label").attr("y", rh / 2).attr("dy", "0.35em").style("font-weight", function (d) { return forte(d) ? 700 : 500; }).text(function (d) { return d.e + (d.n < cur.anni ? " (" + d.n + " anni)" : ""); });
+      var p = r.append("path").style("fill", function (d) { return forte(d) ? "var(--blue)" : "var(--grey-4)"; });
+      R.enter(p, phase, function (q) { q.attr("d", R.barPathH(L, (rh - bh) / 2, 1, bh, 2)); }, function (q) { q.attr("d", function (d) { return R.barPathH(L, (rh - bh) / 2, x(d.m), bh, 2); }); });
+      r.append("text").attr("class", "series-label").attr("x", function (d) { return L + x(d.m) + 8; }).attr("y", rh / 2).attr("dy", "0.36em").style("font-size", "16px").style("font-weight", 700).text(function (d) { return seg(d.m, 1); });
+      clear = function () { r.classed("is-dimmed", false); };
+      svg.append("rect").attr("class", "hit").attr("width", W).attr("height", H)
+        .on("pointermove pointerdown", function (ev) {
+          var i = Math.max(0, Math.min(cur.d.length - 1, Math.floor(d3.pointer(ev, svg.node())[1] / rh))), d = cur.d[i];
+          r.classed("is-dimmed", function (z) { return z !== d; });
+          tip.show(R.tipHTML({ title: d.e, value: seg(d.m, 2), unit: "punti in media", rows: [["Troppo alte", d.alte + " anni su " + d.n], ["Errore più grande", seg(d.max.v, 1) + " nel " + d.max.t]], note: "Verificato con " + d.con }), L + x(d.m) / 2, i * rh + rh / 2);
+        }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    }
+    R.responsive(host, draw);
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

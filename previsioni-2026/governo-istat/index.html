@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Previsioni del governo e crescita effettiva – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="../assets/d3.min.js"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; }
+.r-seg button { font: 500 13px/1.2 var(--sans); color: var(--ink); background: none; border: 1px solid var(--grey-light); border-radius: 2px; padding: 0 12px; min-height: 38px; cursor: pointer; }
+.r-seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title"><span>Crescita del Pil,</span><span>quanto è ottimista il governo?</span></h1>
+    <p class="r-sub" id="sub">Previsione dell’autunno precedente e prima stima di Istat, in per cento</p>
+  </header>
+  <div class="r-key"><span><i class="sw" style="border-radius:50%;background:var(--blue)"></i>Previsione del governo</span><span><i class="sw" style="border-radius:50%;background:var(--ink)"></i>Risultato certificato da Istat</span></div>
+  <figure class="r-chart" id="chart" style="margin-top:14px"></figure>
+  <p class="r-note">Sullo sfondo il governo che ha fatto la previsione, nell’autunno dell’anno prima. In rosso gli anni di crisi: il cerchio vuoto è la previsione, il numero la crescita effettiva, con frecce non in scala. <span id="neg"></span></p>
+
+  <footer class="r-foot">
+    <span>Fonte: ministero dell’Economia (RPP, NADEF, PSB, DPFP), Banca d’Italia, Istat</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  // Nel riquadro del CMS l’altezza è fissa: il disegno prende lo spazio che resta.
+  function alt(host, n, min, max) { return Radar.fill ? Radar.fill(host, n, min, max) : n; }
+  var R = Radar, fmt = R.fmt;
+  R.loadCSV("../data/governo-istat.csv").then(function (rows) {
+    var data = rows.map(function (r) {
+      return { t: +r["Anno"], g: R.num(r["Governo"]), i: R.num(r["Istat prima stima"]), m: R.num(r["Media dei tre enti"]), crisi: r["Anno di crisi"] === "sì", doc: r["Documento"], gov: r["Governo che ha firmato"] };
+    });
+    var ok = data.filter(function (d) { return !d.crisi; });
+    var alte = ok.filter(function (d) { return d.g > d.i; }).length;
+    var neg = ok.filter(function (d) { return d.i < 0; });
+    if (neg.length) d3.select("#neg").text("In grigio altri due anni sotto zero: " + neg.map(function (d) { return d.t + " (" + fmt(d.i, 1) + "%)"; }).join(" e ") + ". ");
+    var dc = data.filter(function (d) { return d.crisi; });
+    var fasce = [];
+    data.forEach(function (d) { var u = fasce[fasce.length - 1]; if (u && u.gov === d.gov) u.b = d.t; else fasce.push({ gov: d.gov, a: d.t, b: d.t }); });
+    var crisi = [{ a: 2008, b: 2009, n: "Crisi finanziaria", k: ["Crisi", "finanziaria"] }, { a: 2012, b: 2013, n: "Crisi del debito", k: ["Crisi del", "debito"] }, { a: 2020, b: 2021, n: "Pandemia", k: ["Pandemia"] }];
+    // Dentro ogni crisi la freccia più lunga va all’anno con il calo più forte.
+    crisi.forEach(function (k) { var f = dc.filter(function (d) { return d.t >= k.a && d.t <= k.b && d.i < 0; }); f.forEach(function (d) { d.lunga = d.i === d3.min(f, function (e) { return e.i; }); }); });
+    var host = document.getElementById("chart"), tip = R.tooltip(host), clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    // Su computer gli anni vanno da sinistra a destra, su telefono dall’alto in basso.
+    R.responsive(host, function (W, phase) {
+      var V = R.isNarrow(W), m = V ? { top: 22, right: 8, bottom: 4, left: 116 } : { top: 74, right: 6, bottom: 134, left: 26 };
+      var n = data.length, H = V ? alt(host, m.top + m.bottom + n * 18, m.top + m.bottom + n * 14, m.top + m.bottom + n * 30) : alt(host, 542, 440, 820), w = W - m.left - m.right, h = H - m.top - m.bottom, anni = data.map(function (d) { return d.t; });
+      var t = d3.scaleBand().domain(anni).range([0, V ? h : w]), s = t.bandwidth(), c = function (a) { return t(a) + s / 2; };
+      var v = d3.scaleLinear().domain([Math.min(-0.2, d3.min(ok, function (d) { return d.i; }) - 0.15), 7]).range(V ? [0, w] : [h, 0]), z = v(0);
+      var ax = V ? "y" : "x", av = V ? "x" : "y";
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "In " + alte + " anni su " + ok.length + " la crescita misurata da Istat è stata più bassa di quella prevista dal governo l’autunno prima.");
+      svg.append("title").text("Pil: previsione del governo e dato Istat");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      fasce.forEach(function (f, i) { f.p = t(f.a); f.w = t(f.b) - t(f.a) + s; f.pari = i % 2 === 0; });
+      var gf = g.append("g").selectAll("g").data(fasce).join("g").attr("transform", function (f) { return V ? "translate(" + (-m.left) + "," + f.p + ")" : "translate(" + f.p + "," + (-m.top) + ")"; });
+      gf.append("rect").attr("width", function (f) { return V ? W : f.w; }).attr("height", function (f) { return V ? f.w : z + m.top; }).style("fill", function (f) { return f.pari ? "var(--grey-5)" : "none"; }).style("opacity", 0.5);
+      gf.append("text").attr("class", "tick-label").style("fill", "var(--ink)").style("font-weight", 600).text(function (f) { return f.gov; }).each(function (f) {
+        var q = d3.select(this);
+        if (V) q.attr("x", 6).attr("y", s / 2).attr("dy", "0.35em");
+        else if (this.getComputedTextLength() + 4 <= f.w) q.attr("x", f.w / 2).attr("y", 18).attr("text-anchor", "middle");
+        else q.attr("transform", "translate(" + f.w / 2 + ",7) rotate(-90)").attr("text-anchor", "end").attr("dy", "0.35em");
+      });
+      // Anni di crisi: fascia rossa col nome, previsione vuota, freccia verso il valore fuori scala.
+      var fondo = V ? 0 : z + 112, gc = g.append("g").selectAll("g").data(crisi).join("g");
+      gc.append("rect").attr("x", function (k) { return V ? -40 : t(k.a); }).attr("y", function (k) { return V ? t(k.a) : 0; })
+        .attr("width", function (k) { return V ? w + 48 : t(k.b) - t(k.a) + s; }).attr("height", function (k) { return V ? t(k.b) - t(k.a) + s : fondo; }).style("fill", "var(--red)").style("opacity", 0.11);
+      var gn = g.append("g"); gn.selectAll("text").data(crisi).join("text").attr("class", "tick-label").style("fill", "var(--red)").style("font-weight", 600).attr("text-anchor", V ? "end" : "middle").each(function (k) {
+        var q = d3.select(this), m2 = (t(k.a) + t(k.b) + s) / 2;
+        if (V) q.attr("x", w + 4).attr("y", t(k.a) + s / 2).attr("dy", "0.35em").text(k.n);
+        else k.k.forEach(function (x, n) { q.append("tspan").attr("x", m2).attr("y", z + 126 + n * 14).text(x); });
+      });
+      var vt = d3.range(0, V ? 8 : 7);
+      g.append("g").attr("class", "grid").selectAll("line").data(vt).join("line").attr(ax + "2", V ? h : null).attr(V ? "y2" : "x2", V ? h : w)
+        .attr(av + "1", function (d) { return Math.round(v(d)) + 0.5; }).attr(av + "2", function (d) { return Math.round(v(d)) + 0.5; }).style("stroke", function (d) { return d ? null : "var(--ink)"; });
+      g.append("g").selectAll("text").data(vt).join("text").attr("class", "tick-label").attr("x", V ? v : -8).attr("y", V ? -8 : v).attr("dy", V ? null : "0.35em").attr("text-anchor", V ? "middle" : "end").text(function (d) { return fmt(d, 0); });
+      g.append("g").selectAll("text").data(V ? anni : anni.filter(function (a) { return a % 5 === 0; })).join("text").attr("class", "tick-label").attr("x", V ? -10 : c).attr("y", V ? c : z + 164).attr("dy", V ? "0.35em" : null).attr("text-anchor", V ? "end" : "middle").text(function (d) { return d; });
+      gn.raise();
+      var st = g.append("g").selectAll("line").data(ok).join("line").attr("class", "mark").attr(ax + "1", function (d) { return c(d.t); }).attr(ax + "2", function (d) { return c(d.t); })
+        .attr(av + "1", function (d) { return v(d.g); }).style("stroke", "var(--grey-4)").attr("stroke-width", 3);
+      R.enter(st, phase, function (q) { q.attr(av + "2", function (d) { return v(d.g); }); }, function (q) { q.attr(av + "2", function (d) { return v(Math.max(0, d.i)); }); });
+      // Sotto lo zero la scala non cambia, ma il segno è più leggero: linea sottile e pallino grigio più piccolo.
+      var giu = ok.filter(function (d) { return d.i < 0; });
+      var sg = g.append("g").selectAll("line").data(giu).join("line").attr("class", "mark").attr(ax + "1", function (d) { return c(d.t); }).attr(ax + "2", function (d) { return c(d.t); }).attr(av + "1", z).style("stroke", "var(--grey-5)").attr("stroke-width", 1.5);
+      R.enter(sg, phase, function (q) { q.attr(av + "2", z); }, function (q) { q.attr(av + "2", function (d) { return v(d.i); }); });
+      var punto = function (col) { return g.append("g").selectAll("circle").data(ok).join("circle").attr("class", "mark").attr("c" + ax, function (d) { return c(d.t); }).attr("r", V ? 4.5 : 5).style("fill", col); };
+      var a = punto("var(--blue)").attr("c" + av, function (d) { return v(d.g); }), b = punto("var(--ink)");
+      b.filter(function (d) { return d.i < 0; }).attr("r", 3).style("fill", "var(--grey-4)");
+      R.enter(b, phase, function (q) { q.attr("c" + av, function (d) { return v(d.g); }); }, function (q) { q.attr("c" + av, function (d) { return v(d.i); }); });
+      var gk = g.append("g").selectAll("g").data(dc).join("g").attr("class", "mark");
+      gk.filter(function (d) { return d.i >= 0; }).append("line").attr(ax + "1", function (d) { return c(d.t); }).attr(ax + "2", function (d) { return c(d.t); }).attr(av + "1", function (d) { return v(d.g); }).attr(av + "2", function (d) { return v(d.i); }).style("stroke", "var(--red)").attr("stroke-width", 1.5);
+      gk.filter(function (d) { return d.i < 0; }).each(function (d) {
+        var q = d3.select(this), p = c(d.t), a0 = v(d.g), a1 = V ? v(0) - 20 : z + (d.lunga ? 72 : 48), u = V ? "M" + (a1 + 6) + "," + (p - 3.5) + "L" + a1 + "," + p + "L" + (a1 + 6) + "," + (p + 3.5) : "M" + (p - 4) + "," + (a1 - 7) + "L" + p + "," + a1 + "L" + (p + 4) + "," + (a1 - 7);
+        q.append("line").attr(ax + "1", p).attr(ax + "2", p).attr(av + "1", a0).attr(av + "2", a1).style("stroke", "var(--red)").attr("stroke-width", 1.5);
+        q.append("path").attr("d", u).style("fill", "none").style("stroke", "var(--red)").attr("stroke-width", 1.5).attr("stroke-linejoin", "round").attr("stroke-linecap", "round");
+        q.append("text").attr("class", "val-label").style("fill", "var(--red)").attr("x", V ? a0 + 9 : p).attr("y", V ? p : a1 + 14).attr("dy", V ? "0.35em" : null).attr("text-anchor", V ? "start" : "middle").text(fmt(d.i, 1) + (V ? "%" : ""));
+      });
+      gk.append("circle").attr("c" + ax, function (d) { return c(d.t); }).attr("c" + av, function (d) { return v(d.g); }).attr("r", V ? 4 : 4.5).style("fill", "var(--bg)").style("stroke", "var(--blue)").attr("stroke-width", 2);
+      gk.filter(function (d) { return d.i >= 0; }).append("circle").attr("c" + ax, function (d) { return c(d.t); }).attr("c" + av, function (d) { return v(d.i); }).attr("r", V ? 4 : 4.5).style("fill", "var(--bg)").style("stroke", "var(--ink)").attr("stroke-width", 2);
+      function act(d) {
+        [st, sg, a, b, gk].forEach(function (q) { q.classed("is-dimmed", function (p) { return p !== d; }); });
+        var rr = [["Istat, prima stima", fmt(d.i, 1) + "%"], ["Errore del governo", (d.g - d.i > 0 ? "+" : "") + fmt(d.g - d.i, 1) + " punti"]];
+        if (d.m != null) rr.push(["Media di Commissione, Fmi e Ocse", fmt(d.m, 1) + "%"]);
+        var pv = v(Math.min(7, Math.max(0, d.g)));
+        tip.show(R.tipHTML({ title: d.t, value: fmt(d.g, 1) + "%", unit: "previsto", rows: rr, note: d.doc + ", governo " + d.gov + (d.crisi ? ". Anno di crisi" : "") }), (V ? pv : c(d.t)) + m.left, (V ? c(d.t) : pv) + m.top);
+      }
+      clear = function () { [st, sg, a, b, gk].forEach(function (q) { q.classed("is-dimmed", false); }); };
+      g.append("rect").attr("class", "hit").attr("x", V ? -m.left : 0).attr("y", V ? 0 : -m.top).attr("width", V ? W : w).attr("height", V ? h : h + m.top)
+        .on("pointermove pointerdown", function (e) { var p = d3.pointer(e, g.node())[V ? 1 : 0]; act(d3.least(data, function (d) { return Math.abs(c(d.t) - p); })); })
+        .on("pointerleave", function (e) { if (e.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Errori di previsione sul Pil italiano – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="../assets/d3.min.js"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; }
+.r-seg button { font: 500 13px/1.2 var(--sans); color: var(--ink); background: none; border: 1px solid var(--grey-light); border-radius: 2px; padding: 0 12px; min-height: 38px; cursor: pointer; }
+.r-seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title"><span>Previsioni sul Pil,</span><span>gli errori anno per anno</span></h1>
+    <p class="r-sub" id="sub">Ogni pallino è un anno: crescita prevista l’autunno prima meno crescita effettiva, in punti percentuali</p>
+  </header>
+  <div class="r-seg" id="seg" role="group" aria-label="Scegli il periodo"></div>
+  <figure class="r-chart" id="chart" style="margin-top:18px"></figure>
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: ministero dell’Economia, Istat, Commissione europea, Fmi, Ocse, Banca d’Italia, Upb, Centro Studi Confindustria</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  // Nel riquadro del CMS l’altezza è fissa: il disegno prende lo spazio che resta.
+  function alt(host, n, min, max) { return Radar.fill ? Radar.fill(host, n, min, max) : n; }
+  var R = Radar, fmt = R.fmt, seg = function (v, k) { return (Math.round(v * Math.pow(10, k)) > 0 ? "+" : "") + fmt(v, k); };
+  R.loadCSV("../data/errori-per-anno.csv").then(function (rows) {
+    var data = rows.map(function (r) { return { s: r["Serie"], e: r["Previsore"], t: +r["Anno"], p: R.num(r["Previsione"]), c: R.num(r["Crescita effettiva"]), v: R.num(r["Errore"]), con: r["Verificato con"] }; });
+    var serie = Array.from(new Set(data.map(function (d) { return d.s; }))), cur = serie[1], host = document.getElementById("chart"), tip = R.tooltip(host), clear = function () {}, W0 = 0;
+    var note = [
+      "10 anni fra il 2014 e il 2025, senza 2020 e 2021. L’Upb ne ha 6, dal 2018. Parte dei valori di Confindustria viene da stampa e sintesi. Banca d’Italia e Istat pubblicano dopo il governo, quindi con più informazioni. ",
+      "21 anni fra il 1999 e il 2025, senza gli anni di crisi (2008-09, 2012-13, 2020-21). Per l’Fmi fino al 2006 la crescita effettiva è quella dell’edizione di aprile 2008, già rivista. "
+    ];
+    var b = d3.select("#seg").selectAll("button").data(serie.slice().reverse()).join("button").attr("type", "button").text(function (d) { return d; })
+      .on("click", function (e, d) { cur = d; upd(); tip.hide(); draw(W0, "static"); });
+    function upd() {
+      b.attr("aria-pressed", function (d) { return d === cur; });
+      d3.select("#nota").text((W0 && !R.isNarrow(W0) ? "Il numero nel pallino è l’anno: 19 sta per 2019. " : "") + note[serie.indexOf(cur)] + "Governo, Istat, Upb e Confindustria sono verificati con la prima stima di Istat, gli altri con il dato che pubblicano loro stessi.");
+    }
+    upd();
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    function draw(W, phase) {
+      W0 = W; upd();
+      var dd = data.filter(function (d) { return d.s === cur; }), N = R.isNarrow(W), r = N ? 4.6 : 9.5, primo = cur === serie[0];
+      var gr = d3.groups(dd, function (d) { return d.e; }).map(function (k) { return { e: k[0], d: k[1], m: d3.mean(k[1], function (z) { return z.v; }) }; }).sort(function (a, z) { return z.m - a.m; });
+      var ruota = N && gr.length > 5, m = { top: ruota ? 102 : 44, right: 0, bottom: 56, left: N ? 26 : 38 }, w = W - m.left - m.right, cw = w / gr.length, fr = 26;
+      var y = d3.scaleLinear().domain(primo ? [-1.2, 1.5] : [-1.25, 2.35]).range([alt(host, m.top + (N ? 330 : 430) + m.bottom, m.top + 240 + m.bottom, m.top + 700 + m.bottom) - m.top - m.bottom - fr, fr]), h = y.range()[0] + fr, H = m.top + h + m.bottom;
+      var col = function (d) { return d.v > 0.049 ? "var(--red)" : d.v < -0.049 ? "var(--blue)" : "var(--grey-3)"; };
+      gr.forEach(function (q, i) {
+        q.c = cw * (i + 0.5); var messi = [];
+        // Pallini quasi alla stessa altezza: si affiancano, il più vicino possibile al centro della colonna.
+        q.d.slice().sort(function (a, z) { return a.v - z.v; }).forEach(function (d, j) {
+          for (var k = 0, dx = 0; k < 200; k++) { dx = Math.ceil(k / 2) * ((k + j) % 2 ? 1 : -1); if (messi.every(function (o) { return Math.hypot(y(o.v) - y(d.v), o.dx - dx) >= 2 * r + 0.8; })) break; }
+          d.dx = dx; messi.push(d);
+        });
+        var sp = (d3.min(messi, function (d) { return d.dx; }) + d3.max(messi, function (d) { return d.dx; })) / 2;
+        q.d.forEach(function (d) { d.x = q.c + d.dx - sp; d.y = y(d.v); });
+      });
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img").attr("aria-label", gr.map(function (q) { return q.e + ": errore medio " + seg(q.m, 1); }).join("; "));
+      svg.append("title").text("Errori di previsione sul Pil, anno per anno");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      var fondo = function (a, b, c) { g.append("rect").attr("width", w).attr("y", a).attr("height", b - a).style("fill", c).style("opacity", 0.09); };
+      fondo(0, y(0), "var(--red)"); fondo(y(0), h, "var(--blue)");
+      g.append("g").selectAll("rect").data(gr.filter(function (q) { return q.e === "Governo"; })).join("rect").attr("x", function (q) { return q.c - cw / 2; }).attr("width", cw).attr("y", -m.top).attr("height", H).style("fill", "var(--ink)").style("opacity", 0.07);
+      var tk = d3.range(-1, y.domain()[1] + 0.01, N ? 1 : 0.5);
+      g.append("g").attr("class", "grid").selectAll("line").data(tk).join("line").attr("x2", w).attr("y1", function (d) { return Math.round(y(d)) + 0.5; }).attr("y2", function (d) { return Math.round(y(d)) + 0.5; });
+      g.append("g").selectAll("text").data(tk).join("text").attr("class", "tick-label").attr("x", -6).attr("y", y).attr("dy", "0.35em").attr("text-anchor", "end").style("font-weight", function (d) { return d ? 400 : 700; }).style("fill", function (d) { return d ? null : "var(--ink)"; }).text(function (d) { return d ? seg(d, d % 1 ? 1 : 0) : "0"; });
+      var zona = function (t, yy, c) { g.append("text").attr("class", "series-label").attr("x", N ? 6 : 8).attr("y", yy).style("fill", c).style("font-weight", 700).style("paint-order", "stroke").style("stroke", "var(--bg)").style("stroke-width", 3).text(t); };
+      zona("↑ previsione troppo alta", 17, "var(--red)"); zona("↓ previsione troppo bassa", h - 9, "var(--blue)");
+      g.append("line").attr("x2", w).attr("y1", Math.round(y(0)) + 0.5).attr("y2", Math.round(y(0)) + 0.5).style("stroke", "var(--ink)").attr("stroke-width", 1.5);
+      var te = g.append("g").selectAll("text").data(gr).join("text").attr("class", "series-label").style("font-weight", function (q) { return q.e === "Governo" ? 700 : 500; }).text(function (q) { return ruota ? q.e.replace("Commissione europea", "Comm. Ue") : q.e; });
+      if (ruota) te.attr("transform", function (q) { return "translate(" + q.c + ",-8) rotate(-90)"; }).attr("dy", "0.35em");
+      else te.attr("text-anchor", "middle").each(function (q) {
+        var t = d3.select(this), pp = q.e.split(" "), due = pp.length > 1 && this.getComputedTextLength() > cw - 6; t.text(null);
+        (due ? pp : [q.e]).forEach(function (s, i, a) { t.append("tspan").attr("x", q.c).attr("y", -9 - (a.length - 1 - i) * 15).text(s); });
+      });
+      // Errore medio: linea nera dietro i pallini e valore sotto la colonna.
+      g.append("g").selectAll("line").data(gr).join("line").attr("x1", function (q) { return q.c - cw / 2 + (N ? 3 : 5); }).attr("x2", function (q) { return q.c + cw / 2 - (N ? 3 : 5); }).attr("y1", function (q) { return y(q.m); }).attr("y2", function (q) { return y(q.m); }).style("stroke", "var(--ink)").attr("stroke-width", N ? 2 : 3);
+      g.append("text").attr("class", "tick-label").attr("x", N ? -m.left : 0).attr("y", h + 19).text("Errore medio (linea spessa)");
+      g.append("g").selectAll("text").data(gr).join("text").attr("class", "series-label").attr("x", function (q) { return q.c; }).attr("y", h + 44).attr("text-anchor", "middle").style("font-weight", 700).style("font-size", ruota ? "14px" : "18px").text(function (q) { return seg(q.m, 1); });
+      var p = g.append("g").selectAll("g").data(dd).join("g").attr("class", "mark");
+      p.append("circle").attr("r", r).style("fill", col).style("stroke", "var(--bg)").attr("stroke-width", N ? 0.6 : 0.8);
+      if (!N) p.append("text").attr("dy", "0.35em").attr("text-anchor", "middle").style("font", "600 10.5px var(--sans)").style("fill", "var(--bg)").text(function (d) { return String(d.t).slice(2); });
+      R.enter(p, phase, function (q) { q.attr("transform", function (d) { return "translate(" + d.x + "," + y(0) + ")"; }); }, function (q) { q.attr("transform", function (d) { return "translate(" + d.x + "," + d.y + ")"; }); });
+      clear = function () { p.classed("is-dimmed", false); };
+      g.append("rect").attr("class", "hit").attr("width", w).attr("height", h)
+        .on("pointermove pointerdown", function (e) {
+          var k = d3.pointer(e, g.node()), d = d3.least(dd, function (z) { return Math.hypot(z.x - k[0], z.y - k[1]); });
+          p.classed("is-dimmed", function (z) { return z.t !== d.t; });
+          tip.show(R.tipHTML({ title: d.e + ", " + d.t, value: seg(d.v, 1), unit: "punti", rows: [["Aveva previsto", fmt(d.p, 1) + "%"], ["Crescita effettiva", fmt(d.c, 1) + "%"]], note: "Verificato con " + d.con + ". Restano accesi i pallini dello stesso anno" }), d.x + m.left, d.y + m.top);
+        }).on("pointerleave", function (e) { if (e.pointerType === "mouse") { tip.hide(); clear(); } });
+    }
+    R.responsive(host, draw);
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>
