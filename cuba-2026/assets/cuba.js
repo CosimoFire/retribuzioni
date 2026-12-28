@@ -343,16 +343,30 @@
       var narrow = R.isNarrow(W), k = W / 760, H = 582 * k, g = base(mp, W, H, { left: 0, top: 0 }, "Mappa: nel 2024 vivevano negli Stati Uniti 1,39 milioni di persone nate a Cuba, in Spagna 215mila, in Messico 72mila, in Italia 42mila.");
       g.append("path").attr("d", TERRA).attr("transform", "scale(" + k + ")").style("fill", "var(--grey-light)").style("opacity", .6);
       var rr = d3.scaleSqrt().domain([0, D[0].v]).range([0, narrow ? 27 : 52]), c = [CX * k, CY * k];
-      var arc = g.append("g").selectAll("path").data(D).join("path").attr("class", "mark").attr("d", function (d) { var x = d.X * k, y = d.Y * k, dx = x - c[0], dy = y - c[1], s = dx > 0 ? 1 : -1; return "M" + c + "Q" + (c[0] + dx / 2 + dy * .18 * s) + "," + (c[1] + dy / 2 - dx * .18 * s) + " " + x + "," + y; }).style("fill", "none").style("stroke", "var(--blue)").style("stroke-width", 1.5).style("opacity", .55);
+      // frecce: spessore proporzionale agli emigrati (minimo 1 pixel), punta al bordo del cerchio
+      var smax = narrow ? 13 : 24, CURVA = { "Italia": .3, "Spagna": .13, "Canada": .1, "Stati Uniti": .08 };
+      function freccia(d) {
+        var x = d.X * k, y = d.Y * k, dx = x - c[0], dy = y - c[1], s = dx > 0 ? 1 : -1, u = CURVA[d.n] || .18;
+        var qx = c[0] + dx / 2 + dy * u * s, qy = c[1] + dy / 2 - dx * u * s, w = Math.max(1, d.v / D[0].v * smax);
+        var r = Math.max(3, rr(d.v)) + 2, r0 = narrow ? 6 : 9, P = [], n = 160, i;
+        for (i = 0; i <= n; i++) { var t = i / n, z = 1 - t, a = [z * z * c[0] + 2 * z * t * qx + t * t * x, z * z * c[1] + 2 * z * t * qy + t * t * y]; if (Math.hypot(a[0] - x, a[1] - y) >= r && Math.hypot(a[0] - c[0], a[1] - c[1]) >= r0) P.push(a); }
+        var e = P[P.length - 1], hl = Math.max(narrow ? 5 : 7, w * .62), hw = Math.max(narrow ? 2.6 : 3.6, w * .95);
+        var Q = P.filter(function (a) { return Math.hypot(a[0] - e[0], a[1] - e[1]) >= hl; }), m = Q[Q.length - 1], L = [], Z = [];
+        Q.forEach(function (a, i) { var f = Q[Math.max(0, i - 1)], h = Q[Math.min(Q.length - 1, i + 1)], l = Math.hypot(h[0] - f[0], h[1] - f[1]) || 1, nx = -(h[1] - f[1]) / l * w / 2, ny = (h[0] - f[0]) / l * w / 2; L.push([a[0] + nx, a[1] + ny]); Z.unshift([a[0] - nx, a[1] - ny]); });
+        var l = Math.hypot(e[0] - m[0], e[1] - m[1]), nx = -(e[1] - m[1]) / l * hw, ny = (e[0] - m[0]) / l * hw;
+        return "M" + L.concat([[m[0] + nx, m[1] + ny], e, [m[0] - nx, m[1] - ny]], Z).map(function (a) { return a[0].toFixed(1) + "," + a[1].toFixed(1); }).join("L") + "Z";
+      }
+      g.append("g").selectAll("path").data(D).join("path").attr("class", "mark").attr("d", freccia).style("fill", "var(--blue)").style("opacity", .6);
       var b = g.append("g").selectAll("circle").data(D).join("circle").attr("class", "mark").attr("cx", function (d) { return d.X * k; }).attr("cy", function (d) { return d.Y * k; }).style("fill", "var(--blue)").style("fill-opacity", .82).style("stroke", "var(--bg)");
       R.enter(b, phase, function (e) { e.attr("r", 0); }, function (e) { e.attr("r", function (d) { return Math.max(3, rr(d.v)); }); });
       g.append("circle").attr("cx", c[0]).attr("cy", c[1]).attr("r", narrow ? 4 : 6).style("fill", "var(--red)").style("stroke", "var(--bg)").style("stroke-width", 1.5);
       var lb = function (t, x, y, a, cl, f) { return g.append("text").attr("class", cl).attr("text-anchor", a).attr("x", x).attr("y", y).style("font-size", narrow ? "11.5px" : "13px").style("paint-order", "stroke").style("stroke", f || "var(--bg)").style("stroke-width", 3).text(t); };
-      lb("Cuba", c[0] + (narrow ? 7 : 10), c[1] - (narrow ? 5 : 7), "start", "val-label");
+      lb("Cuba", c[0] - (narrow ? 5 : 8), c[1] + (narrow ? 12 : 17), "end", "val-label");
       D.forEach(function (d, i) {
         if (narrow && i > 5 || d.n === "Portorico" && narrow) return;
         var x = d.X * k, y = d.Y * k, r = Math.max(3, rr(d.v)), v = d.v >= 1000 ? fmt(d.v / 1000, 2) + (narrow ? " mln" : " milioni") : fmt(d.v, 0) + "mila";
         if (!i) { g.append("text").attr("class", "val-label").attr("text-anchor", "middle").attr("x", x).attr("y", y - (narrow ? 1 : 3)).style("font-size", narrow ? "10px" : "14px").style("fill", "#fff").text(narrow ? "Usa" : d.n); g.append("text").attr("class", "val-label").attr("text-anchor", "middle").attr("x", x).attr("y", y + (narrow ? 11 : 15)).style("font-size", narrow ? "10px" : "14px").style("fill", "#fff").text(v); return; }
+        if (d.n === "Spagna") { lb(d.n, x - r * .75, y + r + (narrow ? 4 : 5), "end", "val-label"); lb(v, x - r * .75, y + r + (narrow ? 16 : 20), "end", "tick-label"); return; }
         if (d.n === "Italia") { lb(d.n, W - 2, y + r + (narrow ? 13 : 17), "end", "val-label"); lb(v, W - 2, y + r + (narrow ? 25 : 32), "end", "tick-label"); return; }
         var sx = LATO[d.n] === -1 || d.n === "Messico"; lb(d.n, x + (sx ? -1 : 1) * (r + 5), y - 1, sx ? "end" : "start", "val-label"); lb(v, x + (sx ? -1 : 1) * (r + 5), y + (narrow ? 11 : 14), sx ? "end" : "start", "tick-label");
       });
@@ -545,7 +559,7 @@
       tab: [["paese", "Paese"], ["abitanti_2021", "2021"], ["abitanti_2025", "2025"], ["variazione", "Variazione, %"]],
       disegna: barre({ blocchi: [{ col: "variazione", dec: 1, suff: "%", segno: true, unita: "tra 2021 e 2025", corti: { "Cuba, stima internazionale": "Cuba, altra stima" } }], aria: "Barre: Cuba perde il 13,3% degli abitanti secondo ONEI, l'Ucraina il 12%, la Moldavia l'8,4%; secondo la stima internazionale Cuba perde l'1,7%." }) },
     diaspora: { csv: "diaspora", titolo: "Tre emigrati cubani su quattro vivono negli Stati Uniti", sub: "Persone nate a Cuba che vivono all’estero: 1,88 milioni a metà 2024. Tocca un cerchio per il confronto con il 1990", chiavi: [],
-      nota: "Nel 1990 gli emigrati erano 840mila e l’89% viveva negli Stati Uniti: la diaspora è più che raddoppiata e si è allargata a Spagna, Messico e Sudamerica. Sono stime dell’Onu e contano chi è nato a Cuba, non i figli. I dati nazionali più recenti sono più alti: circa 1,7 milioni negli Stati Uniti nel 2024, 282.881 in Spagna a gennaio 2026. Con la popolazione ufficiale cubana gli emigrati ogni 100 abitanti salgono a 19. Le posizioni dei cerchi sono indicative.",
+      nota: "Nel 1990 gli emigrati erano 840mila e l’89% viveva negli Stati Uniti: la diaspora è più che raddoppiata e si è allargata a Spagna, Messico e Sudamerica. Sono stime dell’Onu e contano chi è nato a Cuba, non i figli. I dati nazionali più recenti sono più alti: circa 1,7 milioni negli Stati Uniti nel 2024, 282.881 in Spagna a gennaio 2026. Con la popolazione ufficiale cubana gli emigrati ogni 100 abitanti salgono a 19. Lo spessore delle frecce è proporzionale al numero di emigrati, con un minimo per i Paesi più piccoli. Le posizioni dei cerchi sono indicative.",
       fonti: [["Onu, International Migrant Stock 2024, via PopulationPyramid", "https://www.populationpyramid.net/immigration-statistics/en/cuba/2024/"], ["e GeoFactbook per il 1990", "https://geofactbook.com/countries/cuba/migration"], ["Pew Research Center per gli Stati Uniti", "https://www.pewresearch.org/short-reads/2026/05/07/10-facts-about-cubans-in-the-u-s/"], ["Ine per la Spagna, via Infobae", "https://www.infobae.com/cuba/2026/11/28/cuantos-cubanos-viven-ya-en-espana-tras-cinco-anos-de-llegadas/"], ["Banca mondiale per gli abitanti", "https://data.worldbank.org/indicator/SP.POP.TOTL"], ["Confini: Natural Earth", "https://www.naturalearthdata.com/"]],
       tab: [["paese", "Paese"], ["migliaia_2024", "Emigrati 2024, migliaia"], ["migliaia_1990", "1990"], ["quota_2024", "Quota, %"], ["ogni_100_abitanti", "Ogni 100 abitanti"], ["quota_negli_usa", "Di cui negli Usa, %"]], disegna: diaspora },
     mortalita: { csv: "mortalita", titolo: "La mortalità infantile è più che raddoppiata, ma resta sotto la media regionale", sub: "Morti nel primo anno di vita ogni mille nati vivi", chiavi: [["var(--blue)", "Cuba"], ["var(--blue-light)", "Altri Paesi"]],
