@@ -108,7 +108,8 @@ a:focus-visible, summary:focus-visible { outline: 2px solid var(--blue); outline
 .t-tacca { fill: var(--bg); } .t-anno { stroke: var(--grey-light); }
 .t-manico { fill: var(--blue); stroke: var(--bg); stroke-width: 3; }
 .t-tempo input:focus-visible { outline: none; } .t-tempo:has(input:focus-visible) .t-manico { stroke: var(--ink); }
-.t-lettera { font: 500 12px/1 var(--sans); fill: var(--ink-2); } .t-lettera.is-ora { font-weight: 700; font-size: 15px; fill: var(--blue); }
+.t-lettera { font: 500 12px/1 var(--sans); fill: var(--ink-2); } .t-lettera.is-ora { font-weight: 700; font-size: 13.5px; fill: var(--blue); }
+@media (max-width: 559px) { .t-lettera { font-size: 10px; } .t-lettera.is-ora { font-size: 12px; } }
 .t-annot { font: 700 13px/1 var(--sans); fill: var(--ink); }
 .t-fila .z-tondo { width: 88%; }
 .t-capo { grid-column: span 3; margin: 0 0 14px; text-align: center; font: 700 16px/1.25 var(--sans); color: #f5f7fa; } .t-conf { grid-column: span 1; }

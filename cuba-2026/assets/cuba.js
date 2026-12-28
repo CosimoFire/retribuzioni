@@ -244,13 +244,13 @@
     R.responsive(tl.node(), function (W) {
       var narrow = R.isNarrow(W), T = D.map(function (d) { return new Date(d.k + "T12:00"); }), y = 15, x = d3.scaleTime().domain([new Date(2023, 11, 1), new Date(2027, 0, 1)]).range([2, W - 2]);
       tl.select("svg").remove();
-      var g = tl.insert("svg", "input").attr("width", W).attr("height", 64).attr("aria-hidden", "true"), ME = d3.timeMonths(new Date(2023, 11, 1), new Date(2027, 0, 1)), cen = function (d) { return (x(d) + x(d3.timeMonth.offset(d, 1))) / 2; };
+      var g = tl.insert("svg", "input").attr("width", W).attr("height", 76).attr("aria-hidden", "true"), ME = d3.timeMonths(new Date(2023, 11, 1), new Date(2027, 0, 1)), cen = function (d) { return (x(d) + x(d3.timeMonth.offset(d, 1))) / 2; };
       g.append("line").attr("class", "t-base").attr("x1", x(T[0])).attr("x2", x(T[U])).attr("y1", y).attr("y2", y);
       var fatto = g.append("line").attr("class", "t-fatto").attr("x1", x(T[0])).attr("y1", y).attr("y2", y);
       g.append("g").selectAll("circle").data(T).join("circle").attr("class", "t-tacca").attr("cx", function (d) { return x(d); }).attr("cy", y).attr("r", narrow ? 1.2 : 1.8);
-      var lt = g.append("g").selectAll("text").data(ME.filter(function (d) { return !narrow || d.getMonth() % 3 === 0; })).join("text").attr("class", "t-lettera").attr("text-anchor", "middle").attr("x", cen).attr("y", 41).text(function (d) { var b = BR[d.getMonth()]; return narrow ? b : b.charAt(0).toUpperCase(); });
-      ME.filter(function (d) { return d.getMonth() === 0; }).forEach(function (d) { g.append("line").attr("class", "t-anno").attr("x1", x(d)).attr("x2", x(d)).attr("y1", narrow ? 48 : 29).attr("y2", 62); g.append("text").attr("class", "t-annot").attr("x", x(d) + 5).attr("y", 60).text(d.getFullYear()); });
-      if (!narrow) g.append("text").attr("class", "t-annot").attr("x", 1).attr("y", 60).style("font-size", "11.5px").text("’23");
+      var lt = g.append("g").selectAll("text").data(ME).join("text").attr("class", "t-lettera").attr("text-anchor", "end").attr("dy", ".35em").attr("transform", function (d) { return "translate(" + cen(d) + ",29) rotate(-90)"; }).text(function (d) { return BR[d.getMonth()]; });
+      ME.filter(function (d) { return d.getMonth() === 0; }).forEach(function (d) { g.append("line").attr("class", "t-anno").attr("x1", x(d)).attr("x2", x(d)).attr("y1", 29).attr("y2", 74); g.append("text").attr("class", "t-annot").attr("x", x(d) + 5).attr("y", 72).text(d.getFullYear()); });
+      if (!narrow) g.append("text").attr("class", "t-annot").attr("x", 1).attr("y", 72).style("font-size", "11.5px").text("’23");
       var man = g.append("circle").attr("class", "t-manico").attr("cy", y).attr("r", 10);
       linea = function (p) { var a = Math.floor(p), b = Math.min(U, a + 1), f = p - a, X = x(T[a]) * (1 - f) + x(T[b]) * f, q = T[Math.round(p)]; man.attr("cx", X); fatto.attr("x2", X); lt.classed("is-ora", function (d) { return d.getFullYear() === q.getFullYear() && d.getMonth() === q.getMonth(); }); };
       linea(p); rg.style("left", x(T[0]) - 14 + "px").style("width", x(T[U]) - x(T[0]) + 28 + "px");
