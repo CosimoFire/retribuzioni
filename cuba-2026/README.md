@@ -10,4 +10,4 @@ Le immagini `img/notte-cuba-*.webp` e `img/striscia-*.webp` sono elaborate da Na
 
 `blackout_giornalieri.csv` parte da giugno 2022. La colonna `evento` segna i blackout nazionali, che non hanno un valore in megawatt.
 
-`assets/radar.js` è quello della skill Radar con in più lo sfondo scuro nell'app QN, come in `retribuzioni/assets/radar.js`. L'altezza degli iframe si adatta con lo script del codice; il valore `height` è il massimo tra 360 e 760 px, così senza script nulla viene tagliato.
+`assets/radar.js` è quello della skill Radar, senza modifiche. L'altezza degli iframe si adatta con lo script del codice; il valore `height` è il massimo tra 360 e 760 px, così senza script nulla viene tagliato.

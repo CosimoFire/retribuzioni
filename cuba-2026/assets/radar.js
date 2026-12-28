@@ -45,25 +45,8 @@
     });
     return dmin <= 18 ? best : null;
   }
-  // Nell'app QN lo script del CMS non gira e l'anteprima con il pulsante "Vedi" dichiara il tema chiaro
-  // anche sull'app scura. Perciò, se il grafico non è di sicuro in una pagina del sito aperta nel
-  // browser (o nell'indice su GitHub), prende lo sfondo dell'app.
-  var appBg = qs.get("app") === "no" ? null : (QN_BG[qs.get("app")] || QN_BG.notte);
-  var UA = navigator.userAgent || "";
-  var SITI = /(^|\.)(quotidiano\.net|ilrestodelcarlino\.it|lanazione\.it|ilgiorno\.it|iltelegrafolivorno\.it|cosimofire\.github\.io|localhost)$/;
-  function onSite() {
-    if (window.self === window.top) return false;                      // aperto da solo, non dentro una pagina
-    if (navigator.webdriver || /headless|; wv\)/i.test(UA)) return false;  // anteprima automatica o app Android
-    var a = location.ancestorOrigins, urls = [document.referrer];
-    for (var i = 0; a && i < a.length; i++) urls.push(a[i]);
-    return urls.some(function (u) { try { return SITI.test(new URL(u).hostname); } catch (e) { return false; } });
-  }
-  function appFallback() {
-    if (urlTheme || msgTheme || msgBg) return null;                    // tema forzato, o c'è lo script del CMS
-    return onSite() ? null : appBg;
-  }
   function apply() {
-    var rgb = rgbOf(urlBg) || rgbOf(msgBg) || rgbOf(appFallback());
+    var rgb = rgbOf(urlBg) || rgbOf(msgBg);
     if (rgb && rgb[3] < 0.95) rgb = null;            // sfondo trasparente: non dice niente
     var name = rgb ? qnName(rgb) : null;
     var theme;
