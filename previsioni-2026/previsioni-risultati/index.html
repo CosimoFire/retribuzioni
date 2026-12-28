@@ -78,7 +78,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       var gl = g.append("g").attr("clip-path", "url(#tenda)");
       [[YI, "var(--ink)"], [YG, "var(--blue)"]].forEach(function (s) {
         gl.append("path").datum(data).attr("d", d3.line().x(X).y(s[0]).curve(C)).style("fill", "none").style("stroke", s[1]).attr("stroke-width", V ? 2 : 2.5).attr("stroke-linecap", "round").attr("stroke-linejoin", "round");
-        gl.append("g").selectAll("circle").data(data).join("circle").attr("cx", X).attr("cy", s[0]).attr("r", V ? 1.8 : 3).style("fill", s[1]);
       });
       // Ultimi valori a destra, distanziati se si toccano; sotto i due crolli il numero.
       var u = data[data.length - 1], yg = v(u.g), yi = v(u.i), gap = Math.max(0, 15 - Math.abs(yi - yg)) / 2, su = yg < yi ? 1 : -1;
