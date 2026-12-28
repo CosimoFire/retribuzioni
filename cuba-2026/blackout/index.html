@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
 <link rel="stylesheet" href="../assets/radar.css?v=2e9286f6"><link rel="stylesheet" href="../assets/cuba.css?v=36b2b71c">
 <script src="../assets/d3.min.js?v=69faba9d"></script>
-<script src="../assets/radar.js?v=067412f2"></script><script src="../assets/cuba.js?v=3ce1ea9a"></script><script src="../data/blackout_giornalieri.js?v=139b1931"></script></head>
+<script src="../assets/radar.js?v=067412f2"></script><script src="../assets/cuba.js?v=376239a4"></script><script src="../data/blackout_giornalieri.js?v=139b1931"></script></head>
 <body><main class="radar"></main>
 <script>Cuba.img="../img/";(location.protocol==="file:"?Promise.resolve(Radar.parseCSV(window.CUBA_CSV)):Radar.loadCSV("../data/blackout_giornalieri.csv"))
 .then(function(r){Cuba.monta(document.querySelector(".radar"),"blackout",r,"h1",false);}).catch(function(e){Radar.fail(".radar",e);});</script>
