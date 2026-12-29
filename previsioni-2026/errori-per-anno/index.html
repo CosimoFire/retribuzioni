@@ -24,7 +24,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 <main class="radar">
   <header>
     <h1 class="r-title"><span>Previsioni sul Pil,</span><span>gli errori anno per anno</span></h1>
-    <p class="r-sub" id="sub">Ogni pallino è un anno: crescita prevista l’autunno prima meno crescita effettiva, in punti percentuali</p>
+    <p class="r-sub" id="sub">Ogni pallino è un anno: previsione dell’autunno precedente meno prima stima di Istat, in punti percentuali</p>
   </header>
   <div class="r-seg" id="seg" role="group" aria-label="Scegli il periodo"></div>
   <figure class="r-chart" id="chart" style="margin-top:18px"></figure>
@@ -41,17 +41,17 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function alt(host, n, min, max) { return Radar.fill ? Radar.fill(host, n, min, max) : n; }
   var R = Radar, fmt = R.fmt, seg = function (v, k) { return (Math.round(v * Math.pow(10, k)) > 0 ? "+" : "") + fmt(v, k); };
   R.loadCSV("../data/errori-per-anno.csv").then(function (rows) {
-    var data = rows.map(function (r) { return { s: r["Serie"], e: r["Previsore"], t: +r["Anno"], p: R.num(r["Previsione"]), c: R.num(r["Crescita effettiva"]), v: R.num(r["Errore"]), con: r["Verificato con"] }; });
+    var data = rows.map(function (r) { return { s: r["Serie"], e: r["Previsore"], t: +r["Anno"], p: R.num(r["Previsione"]), c: R.num(r["Crescita, prima stima Istat"]), v: R.num(r["Errore"])  }; });
     var serie = Array.from(new Set(data.map(function (d) { return d.s; }))), cur = serie[1], host = document.getElementById("chart"), tip = R.tooltip(host), clear = function () {}, W0 = 0;
     var note = [
       "10 anni fra il 2014 e il 2025, senza 2020 e 2021. L’Upb ne ha 6, dal 2018. Parte dei valori di Confindustria viene da stampa e sintesi. Banca d’Italia e Istat pubblicano dopo il governo, quindi con più informazioni. ",
-      "21 anni fra il 1999 e il 2025, senza gli anni di crisi (2008-09, 2012-13, 2020-21). Per l’Fmi fino al 2006 la crescita effettiva è quella dell’edizione di aprile 2008, già rivista. "
+      "21 anni fra il 1999 e il 2025, senza gli anni di crisi (2008-09, 2012-13, 2020-21). "
     ];
     var b = d3.select("#seg").selectAll("button").data(serie.slice().reverse()).join("button").attr("type", "button").text(function (d) { return d; })
       .on("click", function (e, d) { cur = d; upd(); tip.hide(); draw(W0, "static"); });
     function upd() {
       b.attr("aria-pressed", function (d) { return d === cur; });
-      d3.select("#nota").text((W0 && !R.isNarrow(W0) ? "Il numero nel pallino è l’anno: 19 sta per 2019. " : "") + note[serie.indexOf(cur)] + "Governo, Istat, Upb e Confindustria sono verificati con la prima stima di Istat, gli altri con il dato che pubblicano loro stessi.");
+      d3.select("#nota").text((W0 && !R.isNarrow(W0) ? "Il numero nel pallino è l’anno: 19 sta per 2019. " : "") + note[serie.indexOf(cur)] + "Tutte le previsioni sono confrontate con la prima stima annuale di Istat" + (cur === serie[0] ? "; quelle della Banca d’Italia sono corrette per i giorni lavorativi e possono scostarsi di uno o due decimi." : "."));
     }
     upd();
     R.dismissOutside(host, function () { tip.hide(); clear(); });
@@ -59,7 +59,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       W0 = W; upd();
       var dd = data.filter(function (d) { return d.s === cur; }), N = R.isNarrow(W), r = N ? 4.6 : 9.5, primo = cur === serie[0];
       var gr = d3.groups(dd, function (d) { return d.e; }).map(function (k) { return { e: k[0], d: k[1], m: d3.mean(k[1], function (z) { return z.v; }) }; }).sort(function (a, z) { return z.m - a.m; });
-      var ruota = N && gr.length > 5, m = { top: ruota ? 102 : 44, right: 0, bottom: 56, left: N ? 26 : 38 }, w = W - m.left - m.right, cw = w / gr.length, fr = 26;
+      var ruota = W < 600 && gr.length > 5, m = { top: ruota ? 102 : 44, right: 0, bottom: 56, left: N ? 26 : 38 }, w = W - m.left - m.right, cw = w / gr.length, fr = 26;
       var y = d3.scaleLinear().domain(primo ? [-1.2, 1.5] : [-1.25, 2.35]).range([alt(host, m.top + (N ? 330 : 430) + m.bottom, m.top + 240 + m.bottom, m.top + 700 + m.bottom) - m.top - m.bottom - fr, fr]), h = y.range()[0] + fr, H = m.top + h + m.bottom;
       var col = function (d) { return d.v > 0.049 ? "var(--red)" : d.v < -0.049 ? "var(--blue)" : "var(--grey-3)"; };
       gr.forEach(function (q, i) {
@@ -104,7 +104,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         .on("pointermove pointerdown", function (e) {
           var k = d3.pointer(e, g.node()), d = d3.least(dd, function (z) { return Math.hypot(z.x - k[0], z.y - k[1]); });
           p.classed("is-dimmed", function (z) { return z.t !== d.t; });
-          tip.show(R.tipHTML({ title: d.e + ", " + d.t, value: seg(d.v, 1), unit: "punti", rows: [["Aveva previsto", fmt(d.p, 1) + "%"], ["Crescita effettiva", fmt(d.c, 1) + "%"]], note: "Verificato con " + d.con + ". Restano accesi i pallini dello stesso anno" }), d.x + m.left, d.y + m.top);
+          tip.show(R.tipHTML({ title: d.e + ", " + d.t, value: seg(d.v, 1), unit: "punti", rows: [["Aveva previsto", fmt(d.p, 1) + "%"], ["Istat, prima stima", fmt(d.c, 1) + "%"]], note: "Restano accesi i pallini dello stesso anno" }), d.x + m.left, d.y + m.top);
         }).on("pointerleave", function (e) { if (e.pointerType === "mouse") { tip.hide(); clear(); } });
     }
     R.responsive(host, draw);

@@ -24,7 +24,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 <main class="radar">
   <header>
     <h1 class="r-title"><span>Previsioni sul Pil,</span><span>di quanto hanno sbagliato</span></h1>
-    <p class="r-sub" id="sub">Errore medio sulla crescita dell’anno dopo: previsione d’autunno meno crescita effettiva, in punti percentuali</p>
+    <p class="r-sub" id="sub">Errore medio sulla crescita dell’anno dopo: previsione d’autunno meno prima stima di Istat, in punti percentuali</p>
   </header>
   <div class="r-seg" id="seg" role="group" aria-label="Scegli il periodo"></div>
   <figure class="r-chart" id="chart" style="margin-top:20px"></figure>
@@ -41,14 +41,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function alt(host, n, min, max) { return Radar.fill ? Radar.fill(host, n, min, max) : n; }
   var R = Radar, fmt = R.fmt, seg = function (v, k) { return (Math.round(v * Math.pow(10, k)) > 0 ? "+" : "") + fmt(v, k); };
   R.loadCSV("../data/errori-per-anno.csv").then(function (rows) {
-    var data = rows.map(function (r) { return { s: r["Serie"], e: r["Previsore"], t: +r["Anno"], v: R.num(r["Errore"]), con: r["Verificato con"] }; });
+    var data = rows.map(function (r) { return { s: r["Serie"], e: r["Previsore"], t: +r["Anno"], v: R.num(r["Errore"])  }; });
     var viste = [
-      { k: "Dal 1999", n: "Enti internazionali (dal 1999)", nota: "21 anni fra il 1999 e il 2025, senza gli anni di crisi (2008-09, 2012-13, 2020-21). Per l’Fmi fino al 2006 la crescita effettiva è quella dell’edizione di aprile 2008, già rivista. Il governo è verificato con la prima stima di Istat, gli altri con il dato che pubblicano loro stessi." },
-      { k: "Dal 2014", n: "Enti italiani (dal 2014)", senza: ["Commissione europea", "Fmi", "Ocse"], nota: "10 anni fra il 2014 e il 2025, senza 2020 e 2021. L’Upb ne ha 6, dal 2018: la sua media non è del tutto confrontabile. Parte dei valori di Confindustria viene da stampa e sintesi. Tutti sono verificati con la prima stima di Istat, tranne la Banca d’Italia, che ha un dato proprio." }
+      { k: "Dal 1999", n: "Enti internazionali (dal 1999)", nota: "21 anni fra il 1999 e il 2025, senza gli anni di crisi (2008-09, 2012-13, 2020-21). Tutte le previsioni sono confrontate con la prima stima annuale di Istat." },
+      { k: "Dal 2014", n: "Enti italiani (dal 2014)", senza: ["Commissione europea", "Fmi", "Ocse"], nota: "10 anni fra il 2014 e il 2025, senza 2020 e 2021. L’Upb ne ha 6, dal 2018: la sua media non è del tutto confrontabile. Parte dei valori di Confindustria viene da stampa e sintesi. Tutte le previsioni sono confrontate con la prima stima annuale di Istat; quelle della Banca d’Italia sono corrette per i giorni lavorativi e possono scostarsi di uno o due decimi." }
     ];
     viste.forEach(function (q) {
       q.d = d3.groups(data.filter(function (d) { return d.s.indexOf(q.k) === 0 && (q.senza || []).indexOf(d.e) < 0; }), function (d) { return d.e; }).map(function (g) {
-        return { e: g[0], n: g[1].length, m: d3.mean(g[1], function (d) { return d.v; }), alte: g[1].filter(function (d) { return d.v > 0.0499; }).length, max: d3.greatest(g[1], function (d) { return Math.abs(d.v); }), con: g[1][0].con };
+        return { e: g[0], n: g[1].length, m: d3.mean(g[1], function (d) { return d.v; }), alte: g[1].filter(function (d) { return d.v > 0.0499; }).length, max: d3.greatest(g[1], function (d) { return Math.abs(d.v); }) };
       }).sort(function (a, z) { return z.m - a.m; });
       q.anni = d3.max(q.d, function (d) { return d.n; });
     });
@@ -77,7 +77,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         .on("pointermove pointerdown", function (ev) {
           var i = Math.max(0, Math.min(cur.d.length - 1, Math.floor(d3.pointer(ev, svg.node())[1] / rh))), d = cur.d[i];
           r.classed("is-dimmed", function (z) { return z !== d; });
-          tip.show(R.tipHTML({ title: d.e, value: seg(d.m, 2), unit: "punti in media", rows: [["Troppo alte", d.alte + " anni su " + d.n], ["Errore più grande", seg(d.max.v, 1) + " nel " + d.max.t]], note: "Verificato con " + d.con }), L + x(d.m) / 2, i * rh + rh / 2);
+          tip.show(R.tipHTML({ title: d.e, value: seg(d.m, 2), unit: "punti in media", rows: [["Troppo alte", d.alte + " anni su " + d.n], ["Errore più grande", seg(d.max.v, 1) + " nel " + d.max.t]] }), L + x(d.m) / 2, i * rh + rh / 2);
         }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
     }
     R.responsive(host, draw);
