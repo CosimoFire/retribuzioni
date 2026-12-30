@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Che cosa c’è nel portafoglio – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/riquadro.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<script src="../assets/riquadro.js"></script>
+<style>
+  .side { display: inline-flex; margin: 18px 0 0; border: 1px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .side button { font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: transparent; border: 0; padding: 6px 18px; cursor: pointer; }
+  .side button[aria-pressed="true"] { color: var(--bg); background: var(--ink); }
+  .invito { font-size: 13.5px; line-height: 1.4; margin: 12px 0 0; border-left: 3px solid var(--red); padding: 2px 0 2px 10px; }
+  .stage { margin-top: 10px; }
+  .say { font-size: 14px; line-height: 1.45; margin: 12px 0 0; min-height: 41px; }
+  .find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 12px; color: var(--ink-2); }
+  .find select { font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; padding: 4px 6px; max-width: 100%; }
+  .gr { margin: 10px 0 0; border-top: 1px solid var(--rule); padding-top: 8px; }
+  .gr h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; font-weight: 700; }
+  .gr h2 small { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+  .ico { width: 18px; height: 18px; border-radius: 50%; flex: none; }
+  .grid { display: flex; flex-wrap: wrap; gap: 4px; }
+  .sq { width: var(--nw, 46px); height: calc(var(--nw, 46px) * .56); padding: 0; border: 0; background: none; border-radius: 3px; cursor: pointer; display: block; }
+  .sq svg { display: block; width: 100%; height: 100%; }
+  .sq[aria-expanded="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+  #chart { overflow-y: auto; }
+  #chart .gr:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+  .card { position: absolute; left: 0; right: 0; top: 0; z-index: 5; max-height: 440px; overflow: auto; background: var(--bg); border: 1px solid var(--ink); border-radius: 4px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.22); }
+  .card__head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .card h3 { margin: 0; font-size: 14px; font-weight: 700; }
+  .card__x { font: inherit; font-size: 12px; color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 999px; padding: 2px 10px; cursor: pointer; flex: none; }
+  .card table { width: 100%; border-collapse: collapse; margin-top: 8px; table-layout: fixed; font-size: 12px; line-height: 1.35; }
+  .card th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 11px; padding: 0 6px 4px 0; }
+  .card td { vertical-align: top; border-top: 1px solid var(--rule); padding: 5px 6px 5px 0; overflow-wrap: anywhere; }
+  .card th:first-child, .card td:first-child { width: 56px; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .card td .ico { width: 14px; height: 14px; vertical-align: -3px; margin-right: 5px; }
+  .card .nd { color: var(--ink-2); font-style: italic; }
+  .stage { --min: 560px; }
+  @media (max-width: 519px) { .stage { --min: 640px; } }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Che cosa c’è nel portafoglio</h1>
+    <p class="r-sub" id="sub">Il soggetto principale delle banconote nel mondo. Ogni biglietto è una valuta, indicata con la sigla</p>
+  </header>
+
+  <div class="side" id="side" role="group" aria-label="Lato della banconota">
+    <button type="button" data-s="davanti" aria-pressed="true">Davanti</button>
+    <button type="button" data-s="dietro" aria-pressed="false">Dietro</button>
+  </div>
+  <p class="say" id="say" aria-live="polite"></p>
+  <label class="find">Cerca una valuta <select id="find"><option value="">scegli…</option></select></label>
+
+  <p class="invito"><b>Clicca sulle singole valute</b> per vedere che cosa c’è sui loro biglietti</p>
+  <div class="stage" id="stage"><figure class="r-chart" id="chart"></figure></div>
+
+
+  <footer class="r-foot">
+    <span>Fonte: banche centrali, Wikipedia e cataloghi numismatici (consultati tra il 26 e il 30 dicembre 2026)</span>
+    <span>Elaborazione Radar – QN</span>
+    <button type="button" class="nota-btn" aria-expanded="false" aria-controls="nota">Note</button>
+  </footer>
+  <div class="nota" id="nota" hidden><p id="note"></p><button type="button">Chiudi</button></div>
+</main>
+
+<script>
+(function () {
+  // chiave, nome nei dati, etichetta del gruppo
+  var CATS = [
+    ["P", "Persone"],
+    ["L", "Luoghi e opere"],
+    ["N", "Animali e natura"],
+    ["S", "Simboli e scene"]
+  ];
+  var GRUPPI = CATS.concat([["M", "Nessun soggetto prevale"], ["U", "Soggetto non trovato"]]);
+  var COLOR = { P: "var(--blue)", L: "var(--grey-3)", N: "var(--red)", S: "var(--grey-4)" };
+  // pittogrammi piatti in un quadrato 12×12
+  var ICON = {
+    P: "M6 1a2.6 2.6 0 1 1 0 5.2A2.6 2.6 0 0 1 6 1zM1 11.5C1 8 3.5 6.8 6 6.8s5 1.2 5 4.7z",
+    N: "M.5 7c2 0 3.200-2.700 5.800-2.700.4-1.500 1.600-2.400 2.900-2.100.8.200 1.200.8 1.200 1.300l1.600.6-1.800.4c-.2 3-2.400 4.700-4.9 4.700l.5 2.3h-1L4.2 9.1C2.8 8.8 1.5 8 .5 7z",
+    L: "M1 3.800L6 1l5 2.800V5H1zM2 6h1.700v4H2zM5.150 6h1.700v4h-1.700zM8.300 6H10v4H8.300zM1 10.500h10V12H1z",
+    S: "M6 .8l1.5 3.4 3.7.4-2.8 2.5.8 3.7L6 8.9l-3.2 1.9.8-3.7L.8 4.6l3.7-.4z"
+  };
+  var chart = document.getElementById("chart");
+  var side = "davanti", open = null, cur = {}, groups = {};
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  // un piccolo biglietto: fondo del colore del gruppo, cornice, sigla a sinistra e medaglione col pittogramma
+  function biglietto(c, sigla) {
+    var vuoto = c === "M" || c === "U", chiaro = vuoto || c === "S";
+    var fondo = vuoto ? "var(--bg)" : COLOR[c], tratto = vuoto ? "var(--grey-3)" : "var(--on-dark)", testo = chiaro ? "var(--ink)" : "var(--on-dark)";
+    if (c === "S") { tratto = "var(--ink)"; }
+    var tagliato = c === "U" ? ' stroke-dasharray="3 2"' : "";
+    return '<svg viewBox="0 0 50 28" aria-hidden="true"><rect x=".5" y=".5" width="49" height="27" rx="2.5" style="fill:' + fondo + ';stroke:' + (vuoto ? "var(--grey-3)" : fondo) + '"' + tagliato + '/>' +
+      '<rect x="2.6" y="2.6" width="44.8" height="22.8" rx="1" style="fill:none;stroke:' + tratto + ';stroke-width:.6;opacity:.65"/>' +
+      '<path d="M5 23.4q3-2 6 0t6 0t6 0t6 0M5 6q3-2 6 0t6 0t6 0t6 0" style="fill:none;stroke:' + tratto + ';stroke-width:.45;opacity:.55"/>' +
+      '<ellipse cx="39" cy="14" rx="6.8" ry="8.6" style="fill:' + (vuoto ? "none" : "var(--bg)") + ';stroke:' + tratto + ';stroke-width:.6"/>' +
+      (ICON[c] ? '<path d="' + ICON[c] + '" transform="translate(34.5 9.5) scale(.75)" style="fill:' + (c === "S" ? "var(--ink)" : COLOR[c]) + '"/>' : "") +
+      '<text x="17" y="18.3" text-anchor="middle" style="fill:' + testo + ';font:700 12.5px var(--sans)">' + sigla + "</text></svg>";
+  }
+  function icon(c) {
+    var NS = "http://www.w3.org/2000/svg";
+    var s = document.createElementNS(NS, "svg");
+    s.setAttribute("viewBox", "-3 -3 18 18"); s.setAttribute("class", "ico"); s.setAttribute("aria-hidden", "true");
+    var r = document.createElementNS(NS, "rect");
+    r.setAttribute("x", -3); r.setAttribute("y", -3); r.setAttribute("width", 18); r.setAttribute("height", 18);
+    r.style.fill = COLOR[c];
+    var p = document.createElementNS(NS, "path");
+    p.setAttribute("d", ICON[c]); p.style.fill = c === "S" ? "var(--ink)" : "var(--bg)";
+    s.appendChild(r); s.appendChild(p);
+    return s;
+  }
+  var pc = function (a, b) { return b ? Math.round(100 * a / b) : 0; };
+  // davanti a 1, 8, 11 e 80-89 le preposizioni si apostrofano: nell’8%, al 40%
+  var el_ = function (p) { return (p === 1 || p === 8 || p === 11 || (p >= 80 && p < 90) ? "l’" : " ") + p + "%"; };
+  var key = {}; CATS.forEach(function (c) { key[c[1]] = c[0]; });
+
+  Radar.loadCSV("../data/mondo_soggetti.csv").then(function (rows) {
+    rows.forEach(function (r) {
+      var v = cur[r.valuta] || (cur[r.valuta] = { code: r.valuta, nome: r.nome, tagli: {}, ordine: [] });
+      var k = r.taglio + (r.polimero ? "p" : "");
+      var t = v.tagli[k];
+      if (!t) { t = v.tagli[k] = { taglio: r.taglio, polimero: r.polimero === "sì" }; v.ordine.push(k); }
+      t[r.lato] = { c: key[r.categoria] || null, s: r.soggetto };
+    });
+    var list = Object.keys(cur).map(function (k) { return cur[k]; })
+      .sort(function (a, b) { return a.nome.localeCompare(b.nome, "it"); });
+
+    var stat = {};
+    ["davanti", "dietro"].forEach(function (s) {
+      var tot = { P: 0, L: 0, N: 0, S: 0 }, n = 0, valute = 0, prevale = { P: 0, L: 0, N: 0, S: 0, M: 0, U: 0 };
+      list.forEach(function (v) {
+        var c = { P: 0, L: 0, N: 0, S: 0 }, m = 0;
+        v.ordine.forEach(function (k) { var x = v.tagli[k][s]; if (x && x.c) { c[x.c]++; tot[x.c]++; m++; n++; } });
+        var g = "U";
+        if (m) {
+          valute++; g = "M";
+          CATS.forEach(function (d) { if (c[d[0]] / m > 0.5) g = d[0]; });
+        }
+        v["g_" + s] = g; prevale[g]++;
+      });
+      stat[s] = { tot: tot, n: n, valute: valute, prevale: prevale };
+    });
+    var F = stat.davanti, R = stat.dietro;
+
+    document.getElementById("sub").textContent = "Il soggetto principale delle banconote in " + list.length + " valute. Ogni biglietto è una valuta, indicata con la sigla";
+    var SAY = {
+      davanti: "Davanti comandano le persone: sono la maggioranza in <b>" + F.prevale.P + " valute su " + F.valute + "</b> di cui conosciamo quel lato.",
+      dietro: "Girando i biglietti prendono il sopravvento <b>luoghi e opere</b> (" + pc(R.tot.L, R.n) + "%) e <b>animali e natura</b> (" + pc(R.tot.N, R.n) + "%). Le persone scendono al" + el_(pc(R.tot.P, R.n)) + "."
+    };
+    var tagli = d3.sum(list, function (v) { return v.ordine.length; });
+    document.getElementById("note").textContent = "Un soggetto principale per lato. Conosciamo " + Radar.fmt(F.n + R.n, 0) + " facciate su " + Radar.fmt(2 * tagli, 0) +
+      "; mancano del tutto Bermuda, Panama e Sant’Elena. Le persone ritratte vengono in parte dalla lista mondiale di Wikipedia, che può far pesare di più i ritratti. Molte descrizioni arrivano da fonti secondarie non verificate una per una, e alcuni biglietti possono appartenere a serie precedenti. Le categorie sono assegnate da noi.";
+
+    var find = document.getElementById("find");
+    list.forEach(function (v) {
+      var o = el("option", null, v.nome + " (" + v.code + ")"); o.value = v.code; find.appendChild(o);
+    });
+
+    function card(v) {
+      var box = el("div", "card"); box.id = "card";
+      var head = el("div", "card__head");
+      head.appendChild(el("h3", null, v.nome + " · " + v.code));
+      var x = el("button", "card__x", "Chiudi"); x.type = "button";
+      x.addEventListener("click", function () {
+        var b = chart.querySelector('.sq[data-v="' + v.code + '"]');
+        show(null); if (b) b.focus();
+      });
+      head.appendChild(x); box.appendChild(head);
+      var tab = el("table"), tr = el("tr");
+      ["Taglio", "Davanti", "Dietro"].forEach(function (h) { tr.appendChild(el("th", null, h)); });
+      tab.appendChild(tr);
+      v.ordine.forEach(function (k) {
+        var t = v.tagli[k], row = el("tr");
+        row.appendChild(el("td", null, Radar.fmt(+t.taglio, (t.taglio.split(".")[1] || "").length) + (t.polimero ? " (plastica)" : "")));
+        ["davanti", "dietro"].forEach(function (s) {
+          var td = el("td"), y = t[s];
+          if (y && y.c) { td.appendChild(icon(y.c)); td.appendChild(document.createTextNode(y.s)); }
+          else td.appendChild(el("span", "nd", "non trovato"));
+          row.appendChild(td);
+        });
+        tab.appendChild(row);
+      });
+      box.appendChild(tab);
+      return box;
+    }
+
+    // la scheda si apre sopra il grafico
+    var stage = document.getElementById("stage");
+    function place() {
+      var old = document.getElementById("card"); if (old) old.remove();
+      chart.querySelectorAll('.sq[aria-expanded="true"]').forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
+      if (!open) return;
+      var b = chart.querySelector('.sq[data-v="' + open + '"]');
+      var box = card(cur[open]);
+      stage.appendChild(box);
+      if (!b) return;
+      b.setAttribute("aria-expanded", "true");
+      // la scheda si apre accanto al biglietto scelto (sotto, o sopra se sotto non ci sta)
+      var y = b.getBoundingClientRect().top - stage.getBoundingClientRect().top, h = box.offsetHeight;
+      var sotto = y + b.offsetHeight + 6, libSotto = stage.clientHeight - sotto, libSopra = y - 6;
+      var giu = h <= libSotto || (h > libSopra && libSotto >= libSopra);
+      var alta = Math.min(h, giu ? libSotto : libSopra);
+      box.style.maxHeight = alta + "px";
+      box.style.top = (giu ? sotto : y - 6 - alta) + "px";
+    }
+    // il biglietto più grande con cui tutte le valute stanno nel riquadro
+    function adatta() {
+      var n = 68;
+      for (; n > 30; n -= 1) { chart.style.setProperty("--nw", n + "px"); if (chart.scrollHeight <= chart.clientHeight) break; }
+      chart.style.setProperty("--nw", n + "px");
+      Radar.scheduleHeight();
+    }
+    function show(code) {
+      open = code; find.value = code || ""; place();
+    }
+
+    function draw() {
+      chart.textContent = "";
+      GRUPPI.forEach(function (g) {
+        var here = list.filter(function (v) { return v["g_" + side] === g[0]; })
+          .sort(function (a, b) { return a.code.localeCompare(b.code); });
+        if (!here.length) return;
+        var sec = el("section", "gr"), h = el("h2");
+        if (ICON[g[0]]) h.appendChild(icon(g[0]));
+        h.appendChild(document.createTextNode(g[1] + " "));
+        h.appendChild(el("small", null, here.length + (here.length === 1 ? " valuta" : " valute")));
+        var grid = el("div", "grid");
+        here.forEach(function (v) {
+          var b = el("button", "sq"); b.type = "button"; b.innerHTML = biglietto(g[0], v.code);
+          b.dataset.v = v.code; b.dataset.c = g[0];
+          b.title = v.nome;
+          b.setAttribute("aria-label", v.nome + ": " + g[1].toLowerCase());
+          b.setAttribute("aria-expanded", "false");
+          b.addEventListener("click", function () { show(open === v.code ? null : v.code); });
+          grid.appendChild(b);
+        });
+        sec.appendChild(h); sec.appendChild(grid); chart.appendChild(sec);
+      });
+      document.getElementById("say").innerHTML = SAY[side];
+      adatta();
+      place();
+    }
+
+    find.addEventListener("change", function () {
+      show(find.value || null);
+      var c = document.getElementById("card");
+      if (c) c.scrollIntoView({ block: "nearest", behavior: Radar.DUR ? "smooth" : "auto" });
+    });
+    document.querySelectorAll("#side button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        side = b.getAttribute("data-s");
+        document.querySelectorAll("#side button").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+        draw();
+      });
+    });
+    var w = chart.clientWidth;
+    window.addEventListener("resize", function () {
+      if (chart.clientWidth !== w) { w = chart.clientWidth; adatta(); }
+    });
+    Riquadro.segui(document.getElementById("stage"), adatta);
+    draw();
+  }).catch(function (err) { Radar.fail(chart, err); });
+})();
+</script>
+</body>
+</html>

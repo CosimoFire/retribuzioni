@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chi c’è nel portafoglio – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/riquadro.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<script src="../assets/riquadro.js"></script>
+<style>
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; }
+  .chip { font: inherit; font-size: 12.5px; font-weight: 500; color: var(--ink-2); background: transparent; border: 1px solid var(--rule); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+  .chip:hover { color: var(--ink); border-color: var(--ink-2); }
+  .chip[aria-pressed="true"] { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+  .say { font-size: 14px; line-height: 1.45; margin: 12px 0 0; min-height: 61px; }
+  @media (max-width: 519px) { .say { min-height: 82px; } }
+  .r-big__num { color: var(--red); }
+  .row-t { font-size: 12.5px; font-weight: 600; fill: var(--ink); }
+  .row-n { font-size: 12px; font-weight: 400; fill: var(--ink-2); }
+  .col-t { font-size: 11px; fill: var(--ink-2); }
+  .col-n { font-size: 11px; font-weight: 700; fill: var(--ink); }
+  .base { stroke: var(--ink); stroke-width: 1px; shape-rendering: crispEdges; }
+  .dot { cursor: pointer; }
+  .sw--c { border-radius: 50%; }
+  .stage { --min: 330px; }
+  @media (max-width: 519px) { .stage { --min: 340px; } }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Chi c’è nel portafoglio</h1>
+    <p class="r-sub">Le persone ritratte sulle banconote in uso in 98 Paesi e territori, dicembre 2026. Ogni pallino è una persona</p>
+  </header>
+
+  <div class="chips" id="views" role="group" aria-label="Scegli come ordinare le persone">
+    <button type="button" class="chip" data-v="job" aria-pressed="true">Che cosa facevano</button>
+    <button type="button" class="chip" data-v="where" aria-pressed="false">Dove sono</button>
+    <button type="button" class="chip" data-v="born" aria-pressed="false">Quando sono nate</button>
+  </div>
+  <p class="say" id="say" aria-live="polite"></p>
+
+  <div class="r-key"><span><i class="sw sw--c" style="background:var(--red)"></i>Donne</span><span><i class="sw sw--c" style="background:var(--blue)"></i>Uomini</span></div>
+  <div class="stage" id="stage"><figure class="r-chart" id="chart"></figure></div>
+
+
+  <footer class="r-foot">
+    <span>Fonte: Wikipedia, «List of people on banknotes»; Wikidata; banche centrali</span>
+    <span>Elaborazione Radar – QN</span>
+    <button type="button" class="nota-btn" aria-expanded="false" aria-controls="nota">Note</button>
+  </footer>
+  <div class="nota" id="nota" hidden><p>Chi compare sui biglietti di più Paesi è contato una volta; Elisabetta II, presente in più continenti, è in Europa. L’elenco parte dalla lista di Wikipedia, ripulita dalle serie superate che abbiamo riconosciuto e integrata con ricerche sul web: può avere omissioni o errori. Genere da Wikidata o, per chi manca, dalla fonte indicata nei dati. Mestieri assegnati da Radar. In tutto le donne sono 62 su 449 (14%), un dato che non si confronta con il 22% del 2022, calcolato su un altro elenco di 38 Paesi.</p><button type="button">Chiudi</button></div>
+</main>
+
+<script>
+(function () {
+  var chart = document.getElementById("chart");
+  var view = "job";
+  var anno = function (y) { return y < 0 ? -y + " a.C." : String(y); };
+
+  Radar.loadCSV("../data/persone.csv").then(function (rows) {
+    var data = rows.map(function (r, i) {
+      return {
+        id: i, nome: r.nome, paesi: r.paesi, f: r.genere === "F", job: r.mestiere, cont: r.continente,
+        born: r.nascita === "" ? null : +r.nascita, death: r.morte === "" ? null : +r.morte, old: r.antico === "sì"
+      };
+    });
+    var N = data.length, NF = data.filter(function (d) { return d.f; }).length;
+    var jobs = d3.rollups(data, function (v) { return v.length; }, function (d) { return d.job; })
+      .sort(function (a, b) { return (a[0] === "Altro") - (b[0] === "Altro") || b[1] - a[1]; }).map(function (d) { return d[0]; });
+
+    var born = function (min, max) { return function (d) { return !d.old && d.born != null && d.born >= min && d.born < max; }; };
+    var BINS = {
+      where: ["Europa", "Asia", "Africa", "Americhe", "Oceania"].map(function (c) { return [c, function (d) { return d.cont === c; }]; }),
+      born: [
+        ["prima del 1700", function (d) { return d.old || (d.born != null && d.born < 1700); }],
+        ["1700–99", born(1700, 1800)],
+        ["1800–49", born(1800, 1850)],
+        ["1850–99", born(1850, 1900)],
+        ["1900–49", born(1900, 1950)],
+        ["dal 1950", born(1950, 3000)]
+      ]
+    };
+    var group = function (f) { var s = data.filter(f); var w = s.filter(function (d) { return d.f; }).length; return { n: s.length, w: w, q: w / s.length }; };
+    var pct = function (g) { return Radar.fmt(g.q * 100, 0) + "%"; };
+    var IN = { Europa: "in Europa", Asia: "in Asia", Africa: "in Africa", Americhe: "nelle Americhe", Oceania: "in Oceania" };
+    var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+
+    function sayJob() {
+      var list = jobs.filter(function (j) { return j !== "Altro"; }).map(function (j) { var g = group(function (d) { return d.job === j; }); g.j = j; return g; });
+      var big = list[0], top = list.slice().sort(function (a, b) { return b.q - a.q; })[0];
+      return "Tra <b>politici e capi di Stato</b>, il gruppo più numeroso, le donne sono " + big.w + " su " + big.n + ". La quota più alta è in " + top.j.toLowerCase() + ": " + top.w + " su " + top.n + ".";
+    }
+    function sayWhere() {
+      var list = BINS.where.map(function (b) { var g = group(b[1]); g.c = b[0]; return g; }).sort(function (a, b) { return b.q - a.q; });
+      var hi = list[0], lo = list[list.length - 1];
+      return cap(IN[hi.c]) + " le donne sono <b>" + hi.w + " su " + hi.n + "</b> (" + pct(hi) + "), la quota più alta. La più bassa è " + IN[lo.c] + ": " + lo.w + " su " + lo.n + " (" + pct(lo) + ").";
+    }
+    function sayBorn() {
+      var a = group(born(1900, 1950)), b = group(born(1950, 3000)), nd = data.filter(function (d) { return !d.old && d.born == null; }).length;
+      return "Tra chi è nato tra il 1900 e il 1949 le donne sono il <b>" + pct(a) + "</b>. Tra i " + b.n + " nati dal 1950 in poi " +
+        (b.w ? "sono " + b.w + "." : "<b>non ce n’è nessuna</b>.") + (nd ? " Per " + nd + " persone l’anno di nascita non è noto." : "");
+    }
+    var SAY = { job: sayJob(), where: sayWhere(), born: sayBorn() };
+
+    var tip = Radar.tooltip(chart);
+    Radar.dismissOutside(chart, function () { tip.hide(); d3.select(chart).selectAll("circle").classed("is-dimmed", false); });
+    var svg = d3.select(chart).append("svg").attr("role", "img")
+      .attr("aria-label", "Sulle banconote di 98 Paesi e territori compaiono " + N + " persone, di cui " + NF + " donne.");
+    var gAxis = svg.append("g"), gDots = svg.append("g");
+    var W = 0;
+
+    // i pallini più grandi con cui tutte le viste stanno nel riquadro
+    var RAGGI = [8, 7.4, 6.8, 6.3, 5.8, 5.4, 5, 4.6, 4.2, 3.9, 3.6, 3.3, 3];
+    function layout(A) {
+      var r = RAGGI.filter(function (x) { return ["job", "where", "born"].every(function (v) { return build(v, x, 0).H <= A; }); })[0] || 3;
+      return build(view, r, A);
+    }
+    function build(view, r, A) {
+      var narrow = W < 520, s = 2 * r + 1.6;
+      var pos = {}, labels = [], lines = [], H = 0;
+      var order = function (a, b) { return b.f - a.f || d3.ascending(a.born, b.born); };
+      // vista a righe per mestiere: la sua altezza vale anche per le altre, così il grafico non salta
+      var lw = narrow ? 128 : 200, per = Math.floor((W - lw) / s), y = 0, jobRows = [], jobPos = {};
+      var SHORT = { "Politici e capi di Stato": "Politici", "Artisti e musicisti": "Artisti", "Studiosi e scienziati": "Studiosi", "Società, diritti e sport": "Società e sport" };
+      jobs.forEach(function (j) {
+        var list = data.filter(function (d) { return d.job === j; }).sort(order);
+        jobRows.push({ x: 0, y: y + r + 4, t: narrow ? SHORT[j] || j : j, n: list.length });
+        list.forEach(function (d, i) { jobPos[d.id] = [lw + r + (i % per) * s, y + r + Math.floor(i / per) * s]; });
+        y += Math.ceil(list.length / per) * s + (narrow ? 8 : 7);
+      });
+      var jobH = y;
+      if (view === "job" && A > jobH) {          // lo spazio che avanza va fra i gruppi
+        var piu = Math.min(26, (A - jobH) / jobs.length), ordine = 0;
+        jobs.forEach(function (j, k) {
+          jobRows[k].y += k * piu;
+          data.filter(function (d) { return d.job === j; }).forEach(function (d) { jobPos[d.id][1] += k * piu; });
+        });
+        jobH += piu * jobs.length;
+      }
+      if (view === "job") {
+        pos = jobPos; labels = jobRows; H = jobH;
+      } else {
+        var bins = BINS[view], cw = W / bins.length, per2 = Math.max(2, Math.min(10, Math.floor((cw - 6) / s)));
+        var groups = bins.map(function (b) { return data.filter(b[1]).sort(order); });
+        var maxRows = d3.max(groups, function (g) { return Math.ceil(g.length / per2); });
+        var base = Math.max(maxRows * s + 22, A - 22);
+        groups.forEach(function (list, k) {
+          var x0 = k * cw + (cw - per2 * s) / 2;
+          list.forEach(function (d, i) { pos[d.id] = [x0 + r + (i % per2) * s, base - r - 2 - Math.floor(i / per2) * s]; });
+          var t = bins[k][0];
+          if (narrow) t = { "prima del 1700": "<1700", "dal 1950": "dal ’50" }[t] || t;
+          labels.push({ cx: k * cw + cw / 2, y: base + 15, t: t, top: base - Math.ceil(list.length / per2) * s - 7, n: list.length });
+        });
+        lines.push(base);
+        H = base + 22;
+      }
+      return { pos: pos, labels: labels, lines: lines, H: H, r: r };
+    }
+
+    function draw(animate) {
+      d3.select("#say").html(SAY[view]);
+      var L = layout(chart.clientHeight);
+      var dur = animate ? Radar.DUR : 0;
+      svg.attr("width", W).attr("height", L.H);
+      gAxis.selectAll("*").remove();
+      if (view === "job") {
+        var t = gAxis.selectAll("text").data(L.labels).join("text").attr("class", "row-t")
+          .attr("x", function (d) { return d.x; }).attr("y", function (d) { return d.y; });
+        t.append("tspan").text(function (d) { return d.t; });
+        t.append("tspan").attr("class", "row-n").attr("dx", 7).text(function (d) { return d.n; });
+      } else {
+        L.lines.forEach(function (y) { gAxis.append("line").attr("class", "base").attr("x1", 0).attr("x2", W).attr("y1", y).attr("y2", y); });
+        L.labels.forEach(function (d) {
+          gAxis.append("text").attr("class", "col-t").attr("x", d.cx).attr("y", d.y).attr("text-anchor", "middle").text(d.t);
+          gAxis.append("text").attr("class", "col-n").attr("x", d.cx).attr("y", d.top).attr("text-anchor", "middle").text(d.n);
+        });
+      }
+      var dots = gDots.selectAll("circle").data(data, function (d) { return d.id; });
+      var enter = dots.enter().append("circle").attr("class", "dot mark")
+        .style("fill", function (d) { return d.f ? "var(--red)" : "var(--blue)"; })
+        .attr("cx", function (d) { return L.pos[d.id] ? L.pos[d.id][0] : 0; })
+        .attr("cy", function (d) { return L.pos[d.id] ? L.pos[d.id][1] : 0; })
+        .on("pointerenter pointerdown", function (e, d) {
+          var p = d3.pointer(e, chart);
+          gDots.selectAll("circle").classed("is-dimmed", function (o) { return o !== d; });
+          var rowsT = [[d.paesi.indexOf(",") > -1 ? "Paesi" : "Paese", d.paesi]];
+          if (d.born != null && d.death != null) rowsT.push(["Vita", anno(d.born) + " – " + anno(d.death)]);
+          else if (d.born != null) rowsT.push(["Anno di nascita", anno(d.born)]);
+          else if (d.death != null) rowsT.push(["Anno di morte", anno(d.death)]);
+          tip.show(Radar.tipHTML({ title: d.nome, rows: rowsT, note: d.job }), p[0], p[1]);
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType !== "mouse") return; tip.hide(); gDots.selectAll("circle").classed("is-dimmed", false); });
+      var all = enter.merge(dots);
+      all.style("display", function (d) { return L.pos[d.id] ? null : "none"; }).attr("r", L.r);
+      var move = dur ? all.transition("move").duration(dur).ease(Radar.EASE) : all;   // con un nome, non interrompe la comparsa
+      move.attr("cx", function (d) { return L.pos[d.id] ? L.pos[d.id][0] : 0; })
+        .attr("cy", function (d) { return L.pos[d.id] ? L.pos[d.id][1] : 0; });
+      Radar.scheduleHeight();
+    }
+
+    d3.selectAll("#views button").on("click", function () {
+      view = this.getAttribute("data-v");
+      d3.selectAll("#views button").attr("aria-pressed", "false");
+      this.setAttribute("aria-pressed", "true");
+      tip.hide();
+      draw(true);
+    });
+
+    Radar.responsive(chart, function (w, phase) {
+      W = w;
+      draw(false);
+      Radar.enter(gDots.selectAll("circle"), phase,
+        function (s) { s.style("opacity", 0); },
+        function (s) { s.style("opacity", null); },
+        function (d) { return d.id * 2; });
+    });
+    Riquadro.segui(document.getElementById("stage"), function () { if (W) draw(false); });
+  }).catch(function (err) { Radar.fail(chart, err); });
+})();
+</script>
+</body>
+</html>
